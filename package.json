@@ -5,6 +5,7 @@
   "type": "module",
   "description": "회계사 시험 준비 대시보드",
   "dependencies": {
-    "@vercel/blob": "^2.0.0"
+    "@vercel/blob": "^2.0.0",
+    "openai": "^7.57.0"
   }
 }
