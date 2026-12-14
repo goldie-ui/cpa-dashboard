@@ -318,6 +318,7 @@
 
   /* 설정 화면 */
   .setcard{padding:18px;display:flex;flex-direction:column;gap:11px}
+  .setcard + .setcard{margin-top:14px}
   .setcard h2{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
   .btn.wide{width:100%;padding:12px;font-size:14px}
   .btn.wide .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;
@@ -563,6 +564,12 @@
     </section>
 
     <section class="screen" id="sc-set">
+      <div class="setcard glass" id="installCard" style="display:none">
+        <h2>앱으로 설치</h2>
+        <p class="note2" id="installHow"></p>
+        <button class="btn primary wide" id="installBtn" type="button" style="display:none">홈 화면에 추가</button>
+      </div>
+
       <div class="setcard glass">
         <h2>기기 · 백업</h2>
         <button class="btn primary wide" id="syncBtn" type="button"><span class="dot" id="syncDot"></span>기기 동기화</button>
@@ -698,7 +705,8 @@
   const LS = {pin:"cpa_dash_pins_v1", dday:"cpa_dash_dday_v1", theme:"cpa_theme_v1",
               tm:"cpa_timer_v1", td:"cpa_todo_v1", memo:"cpa_memo_v1",
               log:"cpa_log_v1", subj:"cpa_subject_v1",
-              sync:"cpa_sync_key_v1", stamps:"cpa_stamps_v1", notes:"cpa_notes_v1"};
+              sync:"cpa_sync_key_v1", stamps:"cpa_stamps_v1", notes:"cpa_notes_v1",
+              chats:"cpa_chats_v1"};
   const ymd  = d => d.toLocaleDateString("sv-SE");        // 로컬 기준 YYYY-MM-DD
   const today = () => ymd(new Date());
   const load = (k,d) => { try{ const v = localStorage.getItem(k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } };
@@ -940,7 +948,48 @@
   if(!Array.isArray(notes)) notes = [];
   // 대화 이력은 메모리에만 — 새로고침하면 비워진다.
   // ponytail: 남겨야 할 이유가 생기면 localStorage로 올린다.
+  // 과목별 대화를 전부 보관한다. 메시지마다 시각(t)을 남겨 기기 간 합칠 때 하나도 잃지 않는다.
+  let chats = load(LS.chats, null);
+  if(!chats || typeof chats !== "object" || Array.isArray(chats)) chats = {};
+  const curSub = () => $("#askSubject").value;
   let chat = [], asking = false;
+
+  function loadChat(){
+    const v = chats[curSub()];
+    chat = Array.isArray(v) ? v : [];
+  }
+  // 저장 실패를 조용히 삼키지 않는다 — 기록이 사라지는 걸 모르면 안 되니까.
+  function saveChat(){
+    chats[curSub()] = chat.map(m => ({role:m.role, content:String(m.content), err:!!m.err, t:m.t || Date.now()}));
+    try{
+      localStorage.setItem(LS.chats, JSON.stringify(chats));
+    }catch(err){
+      toast("기기 저장공간이 찼어요.\n설정 → 백업 내보내기로 보관한 뒤\n안 쓰는 과목 대화를 비워주세요.");
+      return;
+    }
+    schedulePush();
+  }
+  const msgKey = m => (m.t || 0) + "|" + m.role + "|" + String(m.content).slice(0, 120);
+  // 양쪽 대화를 합친다. 겹치는 것만 거르고 나머지는 시간순으로 모두 남긴다.
+  function mergeChats(incoming){
+    if(!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return false;
+    let hit = false;
+    Object.keys(incoming).forEach(sub => {
+      const rem = incoming[sub];
+      if(!Array.isArray(rem)) return;
+      const mine = Array.isArray(chats[sub]) ? chats[sub] : [];
+      const seen = new Set(mine.map(msgKey));
+      const add = rem.filter(m => m && typeof m.content === "string" && !seen.has(msgKey(m)));
+      if(!add.length) return;
+      chats[sub] = mine.concat(add).sort((a, b) => (a.t || 0) - (b.t || 0));
+      hit = true;
+    });
+    if(hit){
+      try{ localStorage.setItem(LS.chats, JSON.stringify(chats)); }catch(err){}
+      loadChat();
+    }
+    return hit;
+  }
 
   // 저장한 오답을 과목별로 훑어보는 곳. 숫자만 보여주면 적어둔 걸 다시 볼 길이 없다.
   let askFilter = "전체";
@@ -1062,16 +1111,16 @@
 
   async function runAsk(userLine, body){
     if(asking || !askReady()) return;
-    chat.push({role:"user", content:userLine});
+    chat.push({role:"user", content:userLine, t:Date.now()});
     asking = true; paintChat();
     try{
       const j = await callAsk(body);
-      chat.push({role:"assistant",
+      chat.push({role:"assistant", t:Date.now(),
                  content:(j.text || "(빈 답변)") + (j.truncated ? "\n\n(길어서 잘렸어요. 나눠서 물어봐주세요.)" : "")});
     }catch(err){
-      chat.push({role:"assistant", content:askError(err), err:true});
+      chat.push({role:"assistant", content:askError(err), err:true, t:Date.now()});
     }finally{
-      asking = false; paintChat();
+      asking = false; saveChat(); paintChat();
     }
   }
 
@@ -1164,7 +1213,10 @@
            {mode:"quiz", notes:pool.slice(0, NOTES_SENT), count:n});
   });
 
-  $("#askClear").addEventListener("click", () => { chat = []; paintChat(); });
+  $("#askClear").addEventListener("click", () => {
+    if(chat.length && !confirm(curSub() + " 대화를 비울까요?\n저장해둔 오답은 그대로 남습니다.")) return;
+    chat = []; saveChat(); paintChat();
+  });
 
   function lastUserLine(){
     for(let i = chat.length - 1; i >= 0; i--) if(chat[i].role === "user") return chat[i].content;
@@ -1210,6 +1262,12 @@
     const saved = load(LS.subj, SUBJECTS[0].name);
     if(SUBJECTS.some(s => s.name === saved)) $("#askSubject").value = saved;
     $("#askWhy").innerHTML = '<option value="">분류 선택</option>' + WHYS.map(w => "<option>" + w + "</option>").join("");
+    $("#askSubject").addEventListener("change", e => {
+      save(LS.subj, e.target.value);
+      loadChat(); paintChat();
+      askFilter = e.target.value; paintAskMeta();
+    });
+    loadChat(); paintChat();
     paintAskMeta();
   })();
 
@@ -1226,7 +1284,7 @@
     pushT = setTimeout(() => { pushNow().catch(() => {}); }, 3000);
   }
   function snapshot(){
-    return { v:1, memo:load(LS.memo, ""),
+    return { v:1, memo:load(LS.memo, ""), chats:chats,
              pins:load(LS.pin, []), dday:load(LS.dday, null),
              subject:load(LS.subj, null), notes:load(LS.notes, []), stamps:stamps };
   }
@@ -1270,6 +1328,7 @@
       stamps.dday = Number(rs.dday); changed = true;
     }
     if(mergeNotes(d.notes)) changed = true;
+    if(mergeChats(d.chats)) { paintChat(); changed = true; }
     save(LS.stamps, stamps);
     return changed;
   }
@@ -1359,6 +1418,37 @@
   (function(){
     const saved = load(LS_SCREEN, "sc-ask");
     showScreen(document.getElementById(saved) ? saved : "sc-ask");
+  })();
+
+  /* ── 앱으로 설치 ── */
+  (function(){
+    if("serviceWorker" in navigator && location.protocol === "https:"){
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+    const card = $("#installCard"), how = $("#installHow"), btn = $("#installBtn");
+    if(standalone) return;                       // 이미 앱으로 열렸으면 안내할 필요 없다
+
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    card.style.display = "";
+    how.innerHTML = ios
+      ? "Safari 아래쪽 <b>공유 버튼</b>(□↑)을 누르고 <b>“홈 화면에 추가”</b>를 고르세요.<br>"
+        + "주소창 없이 앱처럼 열리고, 아이콘도 생깁니다."
+      : "아래 버튼을 누르면 홈 화면에 추가됩니다.<br>버튼이 없으면 브라우저 메뉴(⋮)에서 <b>“홈 화면에 추가”</b>를 고르세요.";
+
+    let prompt = null;
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault(); prompt = e; btn.style.display = "";
+    });
+    btn.addEventListener("click", async () => {
+      if(!prompt){ toast("브라우저 메뉴(⋮)에서 '홈 화면에 추가'를 골라주세요."); return; }
+      prompt.prompt();
+      const r = await prompt.userChoice.catch(() => null);
+      prompt = null; btn.style.display = "none";
+      if(r && r.outcome === "accepted") toast("홈 화면에 추가했어요.");
+    });
+    window.addEventListener("appinstalled", () => { card.style.display = "none"; });
   })();
 
   /* ── 시작 ── */

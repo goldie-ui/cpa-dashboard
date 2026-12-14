@@ -1,7 +1,7 @@
 import { put, get } from "@vercel/blob";
 import crypto from "node:crypto";
 
-const MAX_BYTES = 512 * 1024;               // 512KB — 공부 기록 수년치도 충분
+const MAX_BYTES = 4 * 1024 * 1024;          // 4MB — 과목별 대화를 전부 보관하므로 넉넉히
 const KEY_RE = /^[A-Za-z0-9_-]{24,80}$/;
 
 // 동기화 키를 그대로 저장 경로로 쓰지 않고 해시해서 사용.
