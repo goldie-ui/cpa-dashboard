@@ -242,6 +242,35 @@
   .ask-foot .sel-wrap{width:122px}
   .ask-foot .sel{padding:5px 9px;font-size:11.5px}
 
+  /* 저장한 오답 보기 */
+  .ask-meta{border:none;background:none;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);
+    cursor:pointer;padding:3px 7px;border-radius:6px;transition:color .15s,background .15s}
+  .ask-meta:hover{color:var(--accent);background:var(--glass-2)}
+  .ask-notes{display:none;flex-direction:column;gap:9px;padding-top:11px;border-top:1px solid var(--hair)}
+  .ask-notes.on{display:flex}
+  .ask-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:3px}
+  .ask-chips::-webkit-scrollbar{display:none}
+  .ask-chip{flex-shrink:0;border:1px solid var(--hair);background:var(--glass-2);color:var(--ink-2);
+    border-radius:999px;padding:5px 12px;font-size:12px;font-family:inherit;cursor:pointer;white-space:nowrap;
+    transition:background .15s,color .15s,border-color .15s}
+  .ask-chip:hover{border-color:var(--accent-glow);color:var(--accent)}
+  .ask-chip.on{background:var(--accent);color:#fff;border-color:transparent}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ask-chip.on{color:#04211a}}
+  :root[data-theme="dark"] .ask-chip.on{color:#04211a}
+  :root[data-theme="light"] .ask-chip.on{color:#fff}
+  .ask-list{display:flex;flex-direction:column;gap:7px;max-height:360px;overflow-y:auto}
+  .ask-note{position:relative;border:1px solid var(--hair);background:var(--glass-2);border-radius:10px;
+    padding:10px 34px 10px 12px;display:flex;flex-direction:column;gap:5px}
+  .ask-note .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-family:var(--mono);
+    font-size:10px;color:var(--ink-3)}
+  .ask-note .sub{padding:2px 7px;border-radius:5px;font-size:9.5px;font-weight:700;color:#06100d}
+  .ask-note .why{border:1px solid var(--hair);border-radius:5px;padding:1px 6px}
+  .ask-note .t{font-size:12.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+  .ask-note .del{position:absolute;top:8px;right:9px;border:none;background:none;color:var(--ink-3);
+    cursor:pointer;font-size:15px;line-height:1;padding:2px 5px;border-radius:5px;opacity:.55}
+  .ask-note .del:hover{color:#d0453f;opacity:1}
+  .ask-empty{font-size:12px;color:var(--ink-3);padding:14px 2px;text-align:center;line-height:1.6}
+
   /* ── 공부 기록 (잔디밭) ── */
   .log{margin-top:14px;padding:17px 19px 18px;display:flex;flex-direction:column;gap:15px}
   .log-hd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px}
@@ -469,52 +498,6 @@
 
   <div class="decks">
 
-    <!-- 타이머 -->
-    <div class="deck glass">
-      <div class="deck-hd">
-        <h2>공부 타이머</h2>
-        <span class="meta" id="tmMeta">오늘 0회</span>
-      </div>
-      <div class="timer-body">
-        <div class="ring" id="ring">
-          <svg viewBox="0 0 104 104" aria-hidden="true">
-            <circle class="trk" cx="52" cy="52" r="46"/>
-            <circle class="bar" id="tmBar" cx="52" cy="52" r="46"/>
-          </svg>
-          <div class="read">
-            <div class="clock" id="tmClock">25:00</div>
-            <div class="mode" id="tmMode">집중</div>
-          </div>
-        </div>
-        <div class="timer-ctl">
-          <button class="btn primary" id="tmToggle" type="button">시작</button>
-          <button class="btn ghost" id="tmReset" type="button">처음으로</button>
-          <button class="btn ghost" id="tmSkip" type="button">휴식으로 &rarr;</button>
-        </div>
-      </div>
-      <div class="sel-wrap">
-        <select class="sel" id="tmSubject" aria-label="공부 과목"></select>
-      </div>
-      <div class="tomatoes" id="tmDots" aria-hidden="true"></div>
-    </div>
-
-    <!-- 체크리스트 -->
-    <div class="deck glass">
-      <div class="deck-hd">
-        <h2>오늘 할 일</h2>
-        <span class="meta" id="tdMeta">0 / 0</span>
-      </div>
-      <div class="todo-add">
-        <input id="tdInput" type="text" placeholder="할 일 입력 후 Enter" maxlength="90" aria-label="할 일 추가">
-        <button id="tdAdd" type="button" aria-label="할 일 추가">+</button>
-      </div>
-      <ul class="todo-list" id="tdList"></ul>
-      <div class="todo-foot">
-        <label><input type="checkbox" id="tdDaily"> 매일 자동 비우기</label>
-        <button class="btn ghost" id="tdClear" type="button" style="padding:3px 8px;font-size:11px">완료 지우기</button>
-      </div>
-    </div>
-
     <!-- 메모 -->
     <div class="deck glass memo">
       <div class="deck-hd">
@@ -530,7 +513,7 @@
   <div class="ask glass">
     <div class="deck-hd">
       <h2>질문 · 미니테스트</h2>
-      <span class="meta" id="askMeta">오답 0개</span>
+      <button class="ask-meta" id="askMeta" type="button" aria-expanded="false">오답 0개 ▾</button>
     </div>
     <div class="ask-row">
       <div class="sel-wrap"><select class="sel" id="askSubject" aria-label="질문할 과목"></select></div>
@@ -549,6 +532,11 @@
       <button class="btn ghost" id="askSave" type="button">오답으로 저장</button>
       <button class="btn ghost" id="askMemo" type="button">메모에 담기</button>
       <button class="btn ghost" id="askClear" type="button">대화 비우기</button>
+    </div>
+
+    <div class="ask-notes" id="askNotes">
+      <div class="ask-chips" id="askChips"></div>
+      <div class="ask-list" id="askList"></div>
     </div>
   </div>
 
@@ -951,7 +939,7 @@
     });
     const rows = Object.entries(tot).sort((a,b) => b[1]-a[1]);
     if(!rows.length){
-      $("#subBars").innerHTML = '<div class="subs-empty">아직 기록이 없어요. 타이머를 돌리거나 아래에서 직접 기록해보세요.</div>';
+      $("#subBars").innerHTML = '<div class="subs-empty">아직 기록이 없어요. 아래 "직접 기록"으로 공부시간을 남겨보세요.</div>';
       return;
     }
     const max = rows[0][1];
@@ -977,11 +965,9 @@
   // 과목 셀렉트 채우기
   (function(){
     const opts = SUBJECTS.map(s => '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>').join("");
-    $("#tmSubject").innerHTML = opts;
     $("#addSubject").innerHTML = opts;
     const saved = load(LS.subj, SUBJECTS[0].name);
-    if(SUBJECTS.some(s => s.name === saved)){ $("#tmSubject").value = saved; $("#addSubject").value = saved; }
-    $("#tmSubject").addEventListener("change", e => save(LS.subj, e.target.value));
+    if(SUBJECTS.some(s => s.name === saved)) $("#addSubject").value = saved;
   })();
 
   $("#addBtn").addEventListener("click", () => {
@@ -997,92 +983,6 @@
     subRange = b.dataset.range;
     [...$("#subTabs").children].forEach(x => x.classList.toggle("on", x === b));
     paintSubs();
-  });
-
-  /* ── 포모도로 타이머 ── */
-  const FOCUS = 25*60, BREAK = 5*60, CIRC = 2*Math.PI*46;
-  let tm = load(LS.tm, null);
-  if(!tm || tm.date !== today()) tm = {date:today(), done:0};
-  let mode = "focus", left = FOCUS, ticking = false, iv = null;
-
-  $("#tmBar").style.strokeDasharray = CIRC;
-
-  function paintTimer(){
-    const total = mode === "focus" ? FOCUS : BREAK;
-    const m = String(Math.floor(left/60)).padStart(2,"0");
-    const s = String(left%60).padStart(2,"0");
-    $("#tmClock").textContent = m + ":" + s;
-    $("#tmMode").textContent = mode === "focus" ? "집중" : "휴식";
-    $("#ring").classList.toggle("brk", mode === "break");
-    $("#tmBar").style.strokeDashoffset = CIRC * (1 - left/total);
-    $("#tmToggle").textContent = ticking ? "일시정지" : (left === total ? "시작" : "이어서");
-    $("#tmSkip").innerHTML = mode === "focus" ? "휴식으로 &rarr;" : "집중으로 &rarr;";
-    $("#tmMeta").textContent = "오늘 " + tm.done + "회";
-    $("#tmDots").textContent = "🍅".repeat(Math.min(tm.done, 12)) + (tm.done > 12 ? " +" + (tm.done-12) : "");
-    document.title = ticking ? m + ":" + s + " · " + (mode==="focus"?"집중":"휴식") : "회계사 시험 준비 대시보드";
-  }
-  function stopTimer(){ ticking = false; if(iv){ clearInterval(iv); iv = null; } paintTimer(); }
-  function switchMode(auto){
-    if(mode === "focus"){
-      if(auto){
-        tm.done++; save(LS.tm, tm); schedulePush();
-        addMinutes($("#tmSubject").value, FOCUS/60);   // 잔디밭에 25분 적립
-      }
-      mode = "break"; left = BREAK;
-    } else { mode = "focus"; left = FOCUS; }
-    stopTimer();
-  }
-  function startTimer(){
-    if(ticking) return;
-    ticking = true;
-    iv = setInterval(() => {
-      left--;
-      if(left <= 0){ switchMode(true); return; }
-      paintTimer();
-    }, 1000);
-    paintTimer();
-  }
-  $("#tmToggle").addEventListener("click", () => ticking ? stopTimer() : startTimer());
-  $("#tmReset").addEventListener("click", () => { left = mode === "focus" ? FOCUS : BREAK; stopTimer(); });
-  $("#tmSkip").addEventListener("click", () => switchMode(false));
-
-  /* ── 할 일 ── */
-  let td = load(LS.td, null);
-  if(!td || !Array.isArray(td.items)) td = {date:today(), daily:false, items:[]};
-  if(td.daily && td.date !== today()){ td.items = []; td.date = today(); save(LS.td, td); }
-
-  function paintTodo(){
-    const l = $("#tdList");
-    if(!td.items.length){
-      l.innerHTML = '<li class="todo-empty">아직 할 일이 없어요. 위에 입력해보세요.</li>';
-    } else {
-      l.innerHTML = td.items.map((t,i) =>
-        '<li class="' + (t.done?"done":"") + '">'
-        + '<input type="checkbox" ' + (t.done?"checked":"") + ' data-i="' + i + '" aria-label="완료 표시">'
-        + '<span class="txt" data-i="' + i + '">' + esc(t.text) + '</span>'
-        + '<button class="del" data-i="' + i + '" aria-label="삭제" title="삭제">×</button></li>').join("");
-    }
-    $("#tdMeta").textContent = td.items.filter(t => t.done).length + " / " + td.items.length;
-    $("#tdDaily").checked = !!td.daily;
-  }
-  function addTodo(){
-    const v = $("#tdInput").value.trim();
-    if(!v) return;
-    td.items.push({text:v, done:false}); td.date = today();
-    $("#tdInput").value = ""; save(LS.td, td); touch("todo"); paintTodo();
-  }
-  $("#tdAdd").addEventListener("click", addTodo);
-  $("#tdInput").addEventListener("keydown", e => { if(e.key === "Enter") addTodo(); });
-  $("#tdList").addEventListener("click", e => {
-    const el = e.target.closest("[data-i]"); if(!el) return;
-    const i = +el.dataset.i;
-    if(el.classList.contains("del")) td.items.splice(i,1);
-    else td.items[i].done = !td.items[i].done;
-    save(LS.td, td); touch("todo"); paintTodo();
-  });
-  $("#tdDaily").addEventListener("change", e => { td.daily = e.target.checked; save(LS.td, td); touch("todo"); });
-  $("#tdClear").addEventListener("click", () => {
-    td.items = td.items.filter(t => !t.done); save(LS.td, td); touch("todo"); paintTodo();
   });
 
   /* ── 메모 ── */
@@ -1111,9 +1011,9 @@
   $("#expBtn").addEventListener("click", () => {
     const data = {
       app:"cpa-dashboard", version:1, exportedAt:new Date().toISOString(),
-      log:load(LS.log, {}), pins:load(LS.pin, []), todo:load(LS.td, null),
+      log:load(LS.log, {}), pins:load(LS.pin, []),
       memo:load(LS.memo, ""), dday:load(LS.dday, null),
-      timer:load(LS.tm, null), subject:load(LS.subj, null), notes:load(LS.notes, [])
+      subject:load(LS.subj, null), notes:load(LS.notes, [])
     };
     const name = "cpa-dashboard-backup-" + today() + ".json";
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}));
@@ -1149,16 +1049,6 @@
     });
     save(LS.pin, [...pins]);
 
-    if(data.todo && Array.isArray(data.todo.items)){
-      const have = new Set(td.items.map(t => t.text));
-      data.todo.items.forEach(t => {
-        if(t && typeof t.text === "string" && t.text && !have.has(t.text)){
-          td.items.push({text:t.text, done:!!t.done}); have.add(t.text); s.todos++;
-        }
-      });
-      save(LS.td, td);
-    }
-
     if(mergeNotes(data.notes)) s.notes = true;
 
     const inMemo = typeof data.memo === "string" ? data.memo : "";
@@ -1169,9 +1059,6 @@
 
     if(!load(LS.dday, null) && typeof data.dday === "string" && data.dday) save(LS.dday, data.dday);
 
-    if(data.timer && data.timer.date === today() && Number(data.timer.done) > tm.done){
-      tm.done = Number(data.timer.done); save(LS.tm, tm);
-    }
     return s;
   }
 
@@ -1201,11 +1088,10 @@
       const s = mergeBackup(data);
       // 불러온 내용도 동기화에 반영되도록 수정 시각 갱신
       if(s.pins) touch("pins");
-      if(s.todos) touch("todo");
       if(s.memo) touch("memo");
       schedulePush();
-      render(); dday(); paintTimer(); paintTodo(); paintLog();
-      toast("불러왔어요.\n공부 " + hm(s.mins) + " · 즐겨찾기 " + s.pins + "개 · 할 일 " + s.todos + "개 추가"
+      render(); dday(); paintLog();
+      toast("불러왔어요.\n공부 " + hm(s.mins) + " · 즐겨찾기 " + s.pins + "개 추가"
             + (s.memo ? " · 메모 합침" : "") + (s.notes ? " · 오답 합침" : ""));
       e.target.value = "";
     };
@@ -1224,7 +1110,54 @@
   // ponytail: 남겨야 할 이유가 생기면 localStorage로 올린다.
   let chat = [], asking = false;
 
-  function paintAskMeta(){ $("#askMeta").textContent = "오답 " + notes.length + "개"; }
+  // 저장한 오답을 과목별로 훑어보는 곳. 숫자만 보여주면 적어둔 걸 다시 볼 길이 없다.
+  let askFilter = "전체";
+  const askSubColor = n => (SUBJECTS.find(x => x.name === n) || {}).color || "#9aa8a2";
+  const askFiltered = () => askFilter === "전체" ? notes : notes.filter(v => v.s === askFilter);
+
+  function paintAskMeta(){
+    const open = $("#askNotes").classList.contains("on");
+    $("#askMeta").textContent = "오답 " + notes.length + "개 " + (open ? "▴" : "▾");
+    $("#askMeta").setAttribute("aria-expanded", open ? "true" : "false");
+    if(!open) return;
+
+    const counts = {};
+    notes.forEach(v => { counts[v.s] = (counts[v.s] || 0) + 1; });
+    $("#askChips").innerHTML =
+      ['<button class="ask-chip' + (askFilter === "전체" ? " on" : "") + '" data-chip="전체">전체 ' + notes.length + '</button>']
+      .concat(SUBJECTS.filter(x => counts[x.name]).map(x =>
+        '<button class="ask-chip' + (askFilter === x.name ? " on" : "") + '" data-chip="' + esc(x.name) + '">'
+        + esc(x.name) + ' ' + counts[x.name] + '</button>')).join("");
+
+    const list = askFiltered().slice().reverse();   // 최근 것부터
+    $("#askList").innerHTML = list.length
+      ? list.map(v =>
+          '<div class="ask-note" data-id="' + esc(v.id) + '">'
+          + '<button class="del" data-del="' + esc(v.id) + '" aria-label="삭제" title="삭제">×</button>'
+          + '<div class="top">'
+            + '<span class="sub" style="background:' + askSubColor(v.s) + '">' + esc(v.s || "기타") + '</span>'
+            + '<span>' + esc(String(v.d || "").slice(5)) + '</span>'
+            + (v.w ? '<span class="why">' + esc(v.w) + '</span>' : '')
+          + '</div>'
+          + '<div class="t">' + esc(v.t || "") + '</div></div>').join("")
+      : '<div class="ask-empty">이 과목엔 저장된 오답이 없어요.<br>틀린 내용을 적고 "오답으로 저장"을 눌러보세요.</div>';
+  }
+
+  $("#askMeta").addEventListener("click", () => {
+    $("#askNotes").classList.toggle("on");
+    paintAskMeta();
+  });
+  $("#askChips").addEventListener("click", e => {
+    const b = e.target.closest("[data-chip]"); if(!b) return;
+    askFilter = b.dataset.chip; paintAskMeta();
+  });
+  $("#askList").addEventListener("click", e => {
+    const b = e.target.closest("[data-del]"); if(!b) return;
+    const i = notes.findIndex(v => v.id === b.dataset.del);
+    if(i < 0) return;
+    if(!confirm("이 오답을 삭제할까요?")) return;
+    notes.splice(i, 1); save(LS.notes, notes); schedulePush(); paintAskMeta();
+  });
 
   // 오답노트는 추가만 한다 — id 기준으로 없는 것만 합치므로 어느 기기 기록도 유실되지 않는다.
   // 날짜 오름차순으로 정렬해 둔다 (출제할 때 오래된 것을 먼저 보낸다).
@@ -1375,9 +1308,14 @@
   });
 
   $("#askQuiz").addEventListener("click", () => {
-    if(!notes.length){ toast("오답이 아직 없어요.\n틀린 내용을 적고 \"오답으로 저장\"을 눌러보세요."); return; }
-    const n = Math.min(QUIZ_N, notes.length);
-    runAsk("오답노트로 " + n + "문제 테스트", {mode:"quiz", notes:notes.slice(0, NOTES_SENT), count:n});
+    const pool = askFiltered();
+    if(!pool.length){
+      toast(notes.length ? askFilter + " 오답이 없어요." : "오답이 아직 없어요.\n틀린 내용을 적고 \"오답으로 저장\"을 눌러보세요.");
+      return;
+    }
+    const n = Math.min(QUIZ_N, pool.length);
+    runAsk("오답노트로 " + n + "문제 테스트" + (askFilter === "전체" ? "" : " (" + askFilter + ")"),
+           {mode:"quiz", notes:pool.slice(0, NOTES_SENT), count:n});
   });
 
   $("#askClear").addEventListener("click", () => { chat = []; paintChat(); });
@@ -1442,8 +1380,8 @@
     pushT = setTimeout(() => { pushNow().catch(() => {}); }, 3000);
   }
   function snapshot(){
-    return { v:1, log:load(LS.log, {}), todo:load(LS.td, null), memo:load(LS.memo, ""),
-             pins:load(LS.pin, []), dday:load(LS.dday, null), timer:load(LS.tm, null),
+    return { v:1, log:load(LS.log, {}), memo:load(LS.memo, ""),
+             pins:load(LS.pin, []), dday:load(LS.dday, null),
              subject:load(LS.subj, null), notes:load(LS.notes, []), stamps:stamps };
   }
   function setDot(state){
@@ -1488,12 +1426,6 @@
     const rs = (d.stamps && typeof d.stamps === "object") ? d.stamps : {};
     const newer = f => Number(rs[f] || 0) > Number(stamps[f] || 0);
 
-    if(newer("todo") && d.todo && Array.isArray(d.todo.items)){
-      td = { date:d.todo.date || today(), daily:!!d.todo.daily,
-             items:d.todo.items.filter(t => t && typeof t.text === "string")
-                     .map(t => ({text:t.text, done:!!t.done})) };
-      save(LS.td, td); stamps.todo = Number(rs.todo); changed = true;
-    }
     if(newer("memo") && typeof d.memo === "string"){
       memo.value = d.memo; save(LS.memo, d.memo); stamps.memo = Number(rs.memo); changed = true;
     }
@@ -1505,9 +1437,6 @@
       if(typeof d.dday === "string" && d.dday) save(LS.dday, d.dday);
       else localStorage.removeItem(LS.dday);
       stamps.dday = Number(rs.dday); changed = true;
-    }
-    if(d.timer && d.timer.date === today() && Number(d.timer.done) > (tm.done || 0)){
-      tm.done = Number(d.timer.done); save(LS.tm, tm); changed = true;
     }
     if(mergeNotes(d.notes)) changed = true;
     save(LS.stamps, stamps);
@@ -1522,7 +1451,7 @@
       if(!r.ok) throw new Error("pull " + r.status);
       const j = await r.json();
       if(j.found && j.data && mergeRemote(j.data)){
-        render(); dday(); paintTimer(); paintTodo(); paintLog();
+        render(); dday(); paintLog();
       }
       await pushNow();
       if(!quiet) toast("동기화 완료");
@@ -1585,7 +1514,7 @@
   });
 
   /* ── 시작 ── */
-  render(); dday(); paintTimer(); paintTodo(); paintLog(); paintSyncUI();
+  render(); dday(); paintLog(); paintSyncUI();
   if(syncKey) syncNow(true);
   // 잔디밭은 최신 주가 보이도록 오른쪽 끝으로
   const hs = document.querySelector(".heat-scroll");
