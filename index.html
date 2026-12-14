@@ -80,8 +80,8 @@
   @keyframes drift3{0%,100%{transform:translate3d(0,0,0) scale(.96)}50%{transform:translate3d(5vw,-6vh,0) scale(1.1)}}
 
   .wrap{max-width:1120px;margin:0 auto;
-    padding:calc(clamp(18px,3.6vw,40px) + env(safe-area-inset-top)) calc(clamp(14px,3.6vw,30px) + env(safe-area-inset-right))
-            calc(80px + env(safe-area-inset-bottom)) calc(clamp(14px,3.6vw,30px) + env(safe-area-inset-left))}
+    padding:calc(clamp(14px,3.2vw,36px) + env(safe-area-inset-top)) calc(clamp(14px,3.6vw,30px) + env(safe-area-inset-right))
+            calc(96px + env(safe-area-inset-bottom)) calc(clamp(14px,3.6vw,30px) + env(safe-area-inset-left))}
 
   .glass{
     background:var(--glass);border:1px solid var(--glass-brd);border-radius:var(--r);
@@ -271,57 +271,37 @@
   .ask-note .del:hover{color:#d0453f;opacity:1}
   .ask-empty{font-size:12px;color:var(--ink-3);padding:14px 2px;text-align:center;line-height:1.6}
 
-  /* ── 공부 기록 (잔디밭) ── */
-  .log{margin-top:14px;padding:17px 19px 18px;display:flex;flex-direction:column;gap:15px}
-  .log-hd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px}
-  .log-hd h2{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
-  .stats{display:flex;flex-wrap:wrap;gap:8px}
-  .stat{padding:7px 13px;border-radius:10px;border:1px solid var(--hair);background:var(--glass-2);min-width:82px}
-  .stat .k{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
-  .stat .v{font-size:16px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:1px}
-  .stat .v.hl{color:var(--accent)}
+  /* ── 앱 레이아웃: 고정 헤더 + 하단 탭바 ── */
+  .screens{display:block}
+  .screen{display:none;animation:fadein .18s ease}
+  .screen.on{display:block}
+  @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
-  .heat-scroll{overflow-x:auto;padding-bottom:4px}
-  .heat{display:inline-flex;gap:7px;min-width:min-content}
-  .heat-days{display:grid;grid-template-rows:repeat(7,13px);gap:3px;padding-top:15px;flex-shrink:0}
-  .heat-days span{font-family:var(--mono);font-size:8.5px;color:var(--ink-3);line-height:13px;text-align:right;width:16px}
-  .heat-main{display:flex;flex-direction:column;gap:3px}
-  .heat-months{display:grid;grid-auto-flow:column;gap:3px;height:12px}
-  .heat-months span{font-family:var(--mono);font-size:8.5px;color:var(--ink-3);white-space:nowrap;width:13px}
-  .heat-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,13px);gap:3px}
-  .cell{width:13px;height:13px;border-radius:3px;background:var(--lv0);transition:transform .12s,box-shadow .12s}
-  .cell[data-l="1"]{background:var(--lv1)} .cell[data-l="2"]{background:var(--lv2)}
-  .cell[data-l="3"]{background:var(--lv3)} .cell[data-l="4"]{background:var(--lv4)}
-  .cell.future{opacity:0;pointer-events:none}
-  .cell:hover{transform:scale(1.35);box-shadow:0 0 0 1.5px var(--accent)}
-  .heat-legend{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--ink-3);
-    font-family:var(--mono);justify-content:flex-end;margin-top:2px}
-  .heat-legend .cell{width:11px;height:11px}
+  .top{position:sticky;top:calc(env(safe-area-inset-top));z-index:30}
 
-  .subs{display:flex;flex-direction:column;gap:7px}
-  .subs-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
-  .subs-hd .t{font-size:11.5px;font-weight:700;color:var(--ink-2)}
-  .tabs{display:flex;gap:3px;border:1px solid var(--hair);border-radius:9px;padding:2px;background:var(--glass-2)}
-  .tabs button{border:none;background:none;color:var(--ink-3);font-family:inherit;font-size:11px;font-weight:600;
-    padding:4px 10px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}
-  .tabs button.on{background:var(--accent);color:#fff}
-  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tabs button.on{color:#04211a}}
-  :root[data-theme="dark"] .tabs button.on{color:#04211a}
-  :root[data-theme="light"] .tabs button.on{color:#fff}
+  .tabbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);
+    padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+    background:var(--glass);border-top:1px solid var(--glass-brd);
+    -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
+  }
+  .tabbtn{display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:none;
+    color:var(--ink-3);font-family:inherit;font-size:10.5px;font-weight:600;cursor:pointer;
+    padding:7px 4px 5px;border-radius:12px;transition:color .15s,background .15s}
+  .tabbtn .ic{font-size:18px;line-height:1;filter:grayscale(1) opacity(.55);transition:filter .15s}
+  .tabbtn:hover{color:var(--ink-2)}
+  .tabbtn.on{color:var(--accent);background:var(--glass-2)}
+  .tabbtn.on .ic{filter:none}
 
-  .bar-row{display:grid;grid-template-columns:96px 1fr 62px;align-items:center;gap:10px}
-  .bar-row .nm{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .bar-track{height:9px;border-radius:5px;background:var(--lv0);overflow:hidden}
-  .bar-fill{height:100%;border-radius:5px;transition:width .5s cubic-bezier(.2,.8,.3,1)}
-  .bar-row .vl{font-family:var(--mono);font-size:11px;color:var(--ink-3);text-align:right;font-variant-numeric:tabular-nums}
-  .subs-empty{font-size:12px;color:var(--ink-3);padding:8px 2px}
-
-  .log-add{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding-top:12px;border-top:1px solid var(--hair)}
-  .log-add .lb{font-size:11px;color:var(--ink-3);white-space:nowrap}
-  .log-add .sel-wrap{flex:1;min-width:120px}
-  .log-add input{width:78px;border:1px solid var(--hair);background:var(--glass-2);color:var(--ink);
-    border-radius:9px;padding:7px 10px;font-family:var(--mono);font-size:12.5px}
-  .log-add input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+  /* 설정 화면 */
+  .setcard{padding:18px;display:flex;flex-direction:column;gap:11px}
+  .setcard h2{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+  .btn.wide{width:100%;padding:12px;font-size:14px}
+  .btn.wide .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;
+    margin-right:7px;vertical-align:middle;opacity:.5}
+  .btn.wide .dot.on{opacity:1}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .note2{margin:4px 0 0;font-size:11.5px;color:var(--ink-3);line-height:1.65}
 
   /* ── 검색 ── */
   .toolbar{display:flex;flex-wrap:wrap;gap:11px;align-items:center;margin-top:20px;margin-bottom:8px}
@@ -429,20 +409,34 @@
   }
 
   @media (max-width:560px){
-    .top{padding:14px 16px}
+    /* 폰에서는 헤더가 화면을 덜 먹도록 압축한다 */
+    .top{padding:12px 14px;gap:10px}
+    .brand h1{font-size:19px}
+    .brand .eyebrow{font-size:9.5px;letter-spacing:.18em;margin-bottom:3px}
+    .brand .greet{font-size:12px}
+    .dday{padding:8px 12px;min-width:0}
+    .dday .num{font-size:21px}
+    .dday input[type=date]{font-size:10.5px;padding:2px 5px}
+    .dday .cap{display:none}
+    .quote{padding:11px 14px;gap:10px}
+    .quote .txt{font-size:13.5px}
+    .quote .next{display:none}
+    /* 버튼이 흩어지지 않게 2열로 */
+    .ask-foot{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .ask-foot .sel-wrap{width:auto}
+    .ask-foot .btn{width:100%}
+    .ask-in textarea{font-size:16px}
     .head-right{width:100%;justify-content:space-between}
     .dday{flex:1}
     .bar-row{grid-template-columns:78px 1fr 54px;gap:8px}
-    .log-hd{flex-direction:column;align-items:stretch}
     .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}   /* 3+1 고아 방지 → 2×2 */
     .stat{min-width:0}
     .deck{min-height:0}
-    .log-add .sel-wrap{flex-basis:100%}
     footer{flex-direction:column;align-items:flex-start}
     .backup{width:100%}
     .backup .btn{flex:1}
     /* iOS가 입력창 포커스 시 화면을 확대하지 않도록 16px 이상 */
-    .search input,.todo-add input,.memo textarea,.log-add input,.ask-in textarea,.sel{font-size:16px}
+    .search input,.memo textarea,.ask-in textarea,.sel{font-size:16px}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -474,132 +468,101 @@
   </header>
 
   <!-- 명언 -->
-  <div class="quote glass" id="quote" role="button" tabindex="0" aria-label="다음 문구 보기" title="눌러서 다음 문구">
-    <span class="mark" aria-hidden="true">&ldquo;</span>
-    <div class="body" id="qBody">
-      <div class="txt" id="qTxt"></div>
-      <div class="by" id="qBy"></div>
-    </div>
-    <span class="next" aria-hidden="true">다음 →</span>
-  </div>
 
-
-  <div class="toolbar">
-    <div class="search">
-      <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input id="q" type="search" placeholder="사이트 검색 (예: 재무회계, 나무, 카페)" autocomplete="off" aria-label="사이트 검색">
-    </div>
-    <span class="count" id="count"></span>
-  </div>
-
-  <div id="pinnedSec"></div>
-  <div id="sections"></div>
-  <div class="empty" id="empty">검색 결과가 없어요.</div>
-
-  <div class="decks">
-
-    <!-- 메모 -->
-    <div class="deck glass memo">
-      <div class="deck-hd">
-        <h2>메모 패드</h2>
-        <span class="saved" id="memoSaved">저장됨</span>
+  <main class="screens">
+    <section class="screen on" id="sc-ask">
+      <div class="quote glass" id="quote" role="button" tabindex="0" aria-label="다음 문구 보기" title="눌러서 다음 문구">
+        <span class="mark" aria-hidden="true">&ldquo;</span>
+        <div class="body" id="qBody">
+          <div class="txt" id="qTxt"></div>
+          <div class="by" id="qBy"></div>
+        </div>
+        <span class="next" aria-hidden="true">다음 →</span>
       </div>
-      <textarea id="memo" placeholder="자주 틀리는 개념, 오늘 배운 것, 잊지 말 것…" aria-label="메모"></textarea>
-    </div>
+      <!-- 질문 · 미니테스트 -->
+      <div class="ask glass">
+        <div class="deck-hd">
+          <h2>질문 · 미니테스트</h2>
+          <button class="ask-meta" id="askMeta" type="button" aria-expanded="false">오답 0개 ▾</button>
+        </div>
+        <div class="ask-row">
+          <div class="sel-wrap"><select class="sel" id="askSubject" aria-label="질문할 과목"></select></div>
+          <button class="btn" id="askQuiz" type="button">미니테스트</button>
+        </div>
+        <div class="ask-out" id="askOut" aria-live="polite"></div>
+        <div class="ask-thumbs" id="askImgs"></div>
+        <div class="ask-in">
+          <button class="btn ghost ask-cam" id="askCam" type="button" aria-label="사진 첨부" title="문제 사진 첨부">📷</button>
+          <textarea id="askQ" rows="2" placeholder="개념 질문 · 계산문제 · 틀린 내용…" aria-label="질문"></textarea>
+          <button class="btn primary" id="askSend" type="button">보내기</button>
+        </div>
+        <input type="file" id="askFile" accept="image/*" multiple hidden>
+        <div class="ask-foot">
+          <div class="sel-wrap"><select class="sel" id="askWhy" aria-label="틀린 이유"></select></div>
+          <button class="btn ghost" id="askSave" type="button">오답으로 저장</button>
+          <button class="btn ghost" id="askMemo" type="button">메모에 담기</button>
+          <button class="btn ghost" id="askClear" type="button">대화 비우기</button>
+        </div>
 
-  </div>
-
-  <!-- 질문 · 미니테스트 -->
-  <div class="ask glass">
-    <div class="deck-hd">
-      <h2>질문 · 미니테스트</h2>
-      <button class="ask-meta" id="askMeta" type="button" aria-expanded="false">오답 0개 ▾</button>
-    </div>
-    <div class="ask-row">
-      <div class="sel-wrap"><select class="sel" id="askSubject" aria-label="질문할 과목"></select></div>
-      <button class="btn" id="askQuiz" type="button">미니테스트</button>
-    </div>
-    <div class="ask-out" id="askOut" aria-live="polite"></div>
-    <div class="ask-thumbs" id="askImgs"></div>
-    <div class="ask-in">
-      <button class="btn ghost ask-cam" id="askCam" type="button" aria-label="사진 첨부" title="문제 사진 첨부">📷</button>
-      <textarea id="askQ" rows="2" placeholder="개념 질문 · 계산문제 · 틀린 내용…  (⌘/Ctrl+Enter 전송)" aria-label="질문"></textarea>
-      <button class="btn primary" id="askSend" type="button">보내기</button>
-    </div>
-    <input type="file" id="askFile" accept="image/*" multiple hidden>
-    <div class="ask-foot">
-      <div class="sel-wrap"><select class="sel" id="askWhy" aria-label="틀린 이유"></select></div>
-      <button class="btn ghost" id="askSave" type="button">오답으로 저장</button>
-      <button class="btn ghost" id="askMemo" type="button">메모에 담기</button>
-      <button class="btn ghost" id="askClear" type="button">대화 비우기</button>
-    </div>
-
-    <div class="ask-notes" id="askNotes">
-      <div class="ask-chips" id="askChips"></div>
-      <div class="ask-list" id="askList"></div>
-    </div>
-  </div>
-
-  <!-- 공부 기록 -->
-  <div class="log glass">
-    <div class="log-hd">
-      <h2>공부 기록</h2>
-      <div class="stats">
-        <div class="stat"><div class="k">오늘</div><div class="v hl" id="stToday">0분</div></div>
-        <div class="stat"><div class="k">이번 주</div><div class="v" id="stWeek">0분</div></div>
-        <div class="stat"><div class="k">연속</div><div class="v" id="stStreak">0일</div></div>
-        <div class="stat"><div class="k">누적</div><div class="v" id="stTotal">0분</div></div>
-      </div>
-    </div>
-
-    <div class="heat-scroll">
-      <div class="heat">
-        <div class="heat-days"><span></span><span>월</span><span></span><span>수</span><span></span><span>금</span><span></span></div>
-        <div class="heat-main">
-          <div class="heat-months" id="heatMonths"></div>
-          <div class="heat-grid" id="heatGrid"></div>
+        <div class="ask-notes" id="askNotes">
+          <div class="ask-chips" id="askChips"></div>
+          <div class="ask-list" id="askList"></div>
         </div>
       </div>
-    </div>
-    <div class="heat-legend">
-      적음
-      <span class="cell" data-l="0"></span><span class="cell" data-l="1"></span>
-      <span class="cell" data-l="2"></span><span class="cell" data-l="3"></span><span class="cell" data-l="4"></span>
-      많음
-    </div>
+    </section>
 
-    <div class="subs">
-      <div class="subs-hd">
-        <span class="t">과목별 공부시간</span>
-        <div class="tabs" id="subTabs">
-          <button data-range="week" class="on" type="button">이번 주</button>
-          <button data-range="all" type="button">전체</button>
+    <section class="screen" id="sc-sites">
+      <div class="toolbar">
+        <div class="search">
+          <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="q" type="search" placeholder="사이트 검색 (예: 재무회계, 나무, 카페)" autocomplete="off" aria-label="사이트 검색">
         </div>
+        <span class="count" id="count"></span>
       </div>
-      <div id="subBars"></div>
-    </div>
 
-    <div class="log-add">
-      <span class="lb">직접 기록</span>
-      <div class="sel-wrap"><select class="sel" id="addSubject" aria-label="기록할 과목"></select></div>
-      <input id="addMin" type="number" min="1" max="1440" step="5" placeholder="분" aria-label="공부한 분">
-      <button class="btn" id="addBtn" type="button">추가</button>
-      <button class="btn ghost" id="undoBtn" type="button" style="display:none">되돌리기</button>
-    </div>
-  </div>
+      <div id="pinnedSec"></div>
+      <div id="sections"></div>
+      <div class="empty" id="empty">검색 결과가 없어요.</div>
+    </section>
 
-  <footer class="glass">
-    <span class="priv">
-      <svg viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-      공부 기록 · 즐겨찾기 · 할 일 · 메모는 모두 이 브라우저에만 저장돼요
-    </span>
-    <div class="backup">
-      <button class="btn ghost" id="syncBtn" type="button"><span class="dot" id="syncDot"></span>기기 동기화</button>
-      <button class="btn ghost" id="expBtn" type="button">백업 내보내기</button>
-      <button class="btn ghost" id="impBtn" type="button">불러오기</button>
-      <input type="file" id="impFile" accept="application/json,.json" hidden>
-    </div>
-  </footer>
+    <section class="screen" id="sc-memo">
+      <div class="decks">
+
+        <!-- 메모 -->
+        <div class="deck glass memo">
+          <div class="deck-hd">
+            <h2>메모 패드</h2>
+            <span class="saved" id="memoSaved">저장됨</span>
+          </div>
+          <textarea id="memo" placeholder="자주 틀리는 개념, 오늘 배운 것, 잊지 말 것…" aria-label="메모"></textarea>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="screen" id="sc-set">
+      <div class="setcard glass">
+        <h2>기기 · 백업</h2>
+        <button class="btn primary wide" id="syncBtn" type="button"><span class="dot" id="syncDot"></span>기기 동기화</button>
+        <div class="row2">
+          <button class="btn ghost" id="expBtn" type="button">백업 내보내기</button>
+          <button class="btn ghost" id="impBtn" type="button">불러오기</button>
+        </div>
+        <input type="file" id="impFile" accept="application/json,.json" hidden>
+        <p class="note2">
+          질문 기록 · 오답 · 즐겨찾기 · 메모는 이 브라우저에 저장돼요.
+          기기 동기화를 켜면 폰과 노트북이 같은 내용을 봅니다.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="화면 전환">
+    <button class="tabbtn on" data-screen="sc-ask" type="button"><span class="ic">💬</span><span>질문</span></button>
+    <button class="tabbtn" data-screen="sc-sites" type="button"><span class="ic">🔗</span><span>사이트</span></button>
+    <button class="tabbtn" data-screen="sc-memo" type="button"><span class="ic">📝</span><span>메모</span></button>
+    <button class="tabbtn" data-screen="sc-set" type="button"><span class="ic">⚙️</span><span>설정</span></button>
+  </nav>
 </div>
 
 <dialog id="syncDlg" aria-label="기기 동기화">
@@ -751,7 +714,7 @@
         h < 6  ? "아직 깨어 있네요. 무리하지 마세요 🌙"
       : h < 12 ? "좋은 아침이에요. 오늘도 한 걸음씩 ☀️"
       : h < 18 ? "오후도 힘내요. 잠깐 스트레칭 어때요 🌿"
-      : h < 23 ? "저녁이에요. 오늘 할 일 마무리해볼까요 🌆"
+      : h < 23 ? "저녁이에요. 오늘 막힌 것 하나만 정리하고 가요 🌆"
       :          "늦은 밤이에요. 곧 쉬어가요 🌙";
   })();
 
@@ -851,140 +814,6 @@
     i.focus();
   });
 
-  /* ── 공부 기록 ── */
-  let log = load(LS.log, null);
-  if(!log || typeof log !== "object" || Array.isArray(log)) log = {};
-  let lastAdd = null;          // 되돌리기용
-  let subRange = "week";
-
-  const dayTotal = d => Object.values(log[d] || {}).reduce((a,b) => a+b, 0);
-
-  function addMinutes(subject, mins, date){
-    if(!(mins > 0)) return;
-    const d = date || today();
-    if(!log[d]) log[d] = {};
-    log[d][subject] = (log[d][subject] || 0) + mins;
-    save(LS.log, log);
-    lastAdd = {d, subject, mins};
-    schedulePush();
-    $("#undoBtn").style.display = "";
-    paintLog();
-  }
-  function undoAdd(){
-    if(!lastAdd) return;
-    const {d, subject, mins} = lastAdd;
-    if(log[d] && log[d][subject]){
-      log[d][subject] -= mins;
-      if(log[d][subject] <= 0) delete log[d][subject];
-      if(!Object.keys(log[d]).length) delete log[d];
-      save(LS.log, log);
-    }
-    lastAdd = null; $("#undoBtn").style.display = "none";
-    schedulePush();
-    paintLog();
-  }
-
-  function weekStart(){                    // 이번 주 월요일
-    const d = new Date(); d.setHours(0,0,0,0);
-    const off = (d.getDay() + 6) % 7;      // 월=0
-    d.setDate(d.getDate() - off);
-    return d;
-  }
-  function streak(){
-    let n = 0; const d = new Date(); d.setHours(0,0,0,0);
-    if(dayTotal(ymd(d)) === 0) d.setDate(d.getDate() - 1);   // 오늘 아직이면 어제부터
-    while(dayTotal(ymd(d)) > 0){ n++; d.setDate(d.getDate() - 1); }
-    return n;
-  }
-  function level(m){ return m === 0 ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 120 ? 3 : 4; }
-
-  const WEEKS = 18;
-  function paintHeat(){
-    const end = new Date(); end.setHours(0,0,0,0);
-    end.setDate(end.getDate() + (7 - ((end.getDay() + 6) % 7) - 1));   // 이번 주 일요일
-    const start = new Date(end); start.setDate(start.getDate() - (WEEKS*7 - 1));
-
-    const cells = [], months = [];
-    let lastMonth = -1;
-    const todayStr = today();
-
-    for(let w = 0; w < WEEKS; w++){
-      const colFirst = new Date(start); colFirst.setDate(start.getDate() + w*7);
-      const mo = colFirst.getMonth();
-      if(mo !== lastMonth && colFirst.getDate() <= 7){
-        months.push('<span>' + (mo+1) + '월</span>'); lastMonth = mo;
-      } else months.push('<span></span>');
-
-      for(let r = 0; r < 7; r++){
-        const cur = new Date(start); cur.setDate(start.getDate() + w*7 + r);
-        const key = ymd(cur), mins = dayTotal(key), future = key > todayStr;
-        const parts = Object.entries(log[key] || {}).sort((a,b) => b[1]-a[1])
-          .map(([s,m]) => s + " " + hm(m)).join(", ");
-        const label = (cur.getMonth()+1) + "월 " + cur.getDate() + "일 · " + (mins ? parts : "기록 없음");
-        cells.push('<div class="cell' + (future?" future":"") + '" data-l="' + level(mins) + '" title="' + esc(label) + '"></div>');
-      }
-    }
-    // 열 우선(grid-auto-flow:column)이라 셀 순서 = 주 → 요일
-    $("#heatGrid").innerHTML = cells.join("");
-    $("#heatMonths").innerHTML = months.join("");
-    $("#heatMonths").style.gridTemplateColumns = "repeat(" + WEEKS + ",13px)";
-  }
-
-  function paintSubs(){
-    const from = subRange === "week" ? ymd(weekStart()) : "0000-00-00";
-    const tot = {};
-    Object.keys(log).forEach(d => {
-      if(d < from) return;
-      Object.entries(log[d]).forEach(([s,m]) => { tot[s] = (tot[s]||0) + m; });
-    });
-    const rows = Object.entries(tot).sort((a,b) => b[1]-a[1]);
-    if(!rows.length){
-      $("#subBars").innerHTML = '<div class="subs-empty">아직 기록이 없어요. 아래 "직접 기록"으로 공부시간을 남겨보세요.</div>';
-      return;
-    }
-    const max = rows[0][1];
-    $("#subBars").innerHTML = rows.map(([s,m]) => {
-      const c = (SUBJECTS.find(x => x.name === s) || {}).color || "#9aa8a2";
-      return '<div class="bar-row"><span class="nm">' + esc(s) + '</span>'
-        + '<div class="bar-track"><div class="bar-fill" style="width:' + (m/max*100) + '%;background:' + c + '"></div></div>'
-        + '<span class="vl">' + hm(m) + '</span></div>';
-    }).join("");
-  }
-
-  function paintLog(){
-    const ws = ymd(weekStart());
-    let week = 0, total = 0;
-    Object.keys(log).forEach(d => { const t = dayTotal(d); total += t; if(d >= ws) week += t; });
-    $("#stToday").textContent  = hm(dayTotal(today()));
-    $("#stWeek").textContent   = hm(week);
-    $("#stStreak").textContent = streak() + "일";
-    $("#stTotal").textContent  = hm(total);
-    paintHeat(); paintSubs();
-  }
-
-  // 과목 셀렉트 채우기
-  (function(){
-    const opts = SUBJECTS.map(s => '<option value="' + esc(s.name) + '">' + esc(s.name) + '</option>').join("");
-    $("#addSubject").innerHTML = opts;
-    const saved = load(LS.subj, SUBJECTS[0].name);
-    if(SUBJECTS.some(s => s.name === saved)) $("#addSubject").value = saved;
-  })();
-
-  $("#addBtn").addEventListener("click", () => {
-    const m = parseInt($("#addMin").value, 10);
-    if(!(m > 0)){ $("#addMin").focus(); return; }
-    addMinutes($("#addSubject").value, Math.min(m, 1440));
-    $("#addMin").value = "";
-  });
-  $("#addMin").addEventListener("keydown", e => { if(e.key === "Enter") $("#addBtn").click(); });
-  $("#undoBtn").addEventListener("click", undoAdd);
-  $("#subTabs").addEventListener("click", e => {
-    const b = e.target.closest("button"); if(!b) return;
-    subRange = b.dataset.range;
-    [...$("#subTabs").children].forEach(x => x.classList.toggle("on", x === b));
-    paintSubs();
-  });
-
   /* ── 메모 ── */
   const memo = $("#memo");
   memo.value = load(LS.memo, "");
@@ -1011,7 +840,7 @@
   $("#expBtn").addEventListener("click", () => {
     const data = {
       app:"cpa-dashboard", version:1, exportedAt:new Date().toISOString(),
-      log:load(LS.log, {}), pins:load(LS.pin, []),
+      pins:load(LS.pin, []),
       memo:load(LS.memo, ""), dday:load(LS.dday, null),
       subject:load(LS.subj, null), notes:load(LS.notes, [])
     };
@@ -1021,28 +850,11 @@
     a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    const days = Object.keys(data.log).length;
-    toast("백업 파일을 저장했어요 · 공부 기록 " + days + "일치\n" + name);
+    toast("백업 파일을 저장했어요.\n" + name);
   });
 
   function mergeBackup(data){
-    const s = {mins:0, pins:0, todos:0, memo:false, notes:false};
-
-    const inLog = (data.log && typeof data.log === "object") ? data.log : {};
-    Object.keys(inLog).forEach(d => {
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
-      const src = inLog[d];
-      if(!src || typeof src !== "object") return;
-      if(!log[d]) log[d] = {};
-      Object.entries(src).forEach(([sub, m]) => {
-        const n = Number(m);
-        if(!(n > 0)) return;
-        const cur = log[d][sub] || 0;
-        if(n > cur){ log[d][sub] = n; s.mins += n - cur; }   // 더 큰 값만 — 중복 합산 없음
-      });
-      if(!Object.keys(log[d]).length) delete log[d];
-    });
-    save(LS.log, log);
+    const s = {pins:0, memo:false, notes:false};
 
     (Array.isArray(data.pins) ? data.pins : []).forEach(u => {
       if(typeof u === "string" && !pins.has(u)){ pins.add(u); s.pins++; }
@@ -1075,10 +887,8 @@
       if(!data || data.app !== "cpa-dashboard"){
         toast("이 대시보드의 백업 파일이 아니에요."); e.target.value = ""; return;
       }
-      const days = Object.keys((data.log && typeof data.log === "object") ? data.log : {}).length;
       const ok = confirm(
-        "백업을 불러올까요? (공부 기록 " + days + "일치)\n\n"
-        + "• 공부 기록: 날짜·과목별로 더 큰 값만 남겨요 (중복 합산 안 됨)\n"
+        "백업을 불러올까요?\n\n"
         + "• 즐겨찾기 · 할 일: 없는 것만 추가돼요\n"
         + "• 메모: 비어 있으면 채우고, 내용이 다르면 아래에 이어붙여요\n"
         + "• 오답노트: 없는 것만 추가돼요\n\n"
@@ -1090,8 +900,8 @@
       if(s.pins) touch("pins");
       if(s.memo) touch("memo");
       schedulePush();
-      render(); dday(); paintLog();
-      toast("불러왔어요.\n공부 " + hm(s.mins) + " · 즐겨찾기 " + s.pins + "개 추가"
+      render(); dday();
+      toast("불러왔어요.\n즐겨찾기 " + s.pins + "개 추가"
             + (s.memo ? " · 메모 합침" : "") + (s.notes ? " · 오답 합침" : ""));
       e.target.value = "";
     };
@@ -1380,7 +1190,7 @@
     pushT = setTimeout(() => { pushNow().catch(() => {}); }, 3000);
   }
   function snapshot(){
-    return { v:1, log:load(LS.log, {}), memo:load(LS.memo, ""),
+    return { v:1, memo:load(LS.memo, ""),
              pins:load(LS.pin, []), dday:load(LS.dday, null),
              subject:load(LS.subj, null), notes:load(LS.notes, []), stamps:stamps };
   }
@@ -1407,21 +1217,6 @@
   // 이어붙이기 방식을 쓰면 두 기기가 서로의 메모를 계속 덧붙여 무한히 길어지기 때문.
   function mergeRemote(d){
     let changed = false;
-
-    const rlog = (d.log && typeof d.log === "object") ? d.log : {};
-    Object.keys(rlog).forEach(day => {
-      if(!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
-      const src = rlog[day];
-      if(!src || typeof src !== "object") return;
-      if(!log[day]) log[day] = {};
-      Object.entries(src).forEach(([sub, m]) => {
-        const n = Number(m);
-        if(!(n > 0)) return;
-        if(n > (log[day][sub] || 0)){ log[day][sub] = n; changed = true; }
-      });
-      if(!Object.keys(log[day]).length) delete log[day];
-    });
-    if(changed) save(LS.log, log);
 
     const rs = (d.stamps && typeof d.stamps === "object") ? d.stamps : {};
     const newer = f => Number(rs[f] || 0) > Number(stamps[f] || 0);
@@ -1451,7 +1246,7 @@
       if(!r.ok) throw new Error("pull " + r.status);
       const j = await r.json();
       if(j.found && j.data && mergeRemote(j.data)){
-        render(); dday(); paintLog();
+        render(); dday();
       }
       await pushNow();
       if(!quiet) toast("동기화 완료");
@@ -1513,12 +1308,26 @@
     if(document.visibilityState === "visible" && syncKey && Date.now() - lastSyncAt > 20000) syncNow(true);
   });
 
+  /* ── 화면 전환 (하단 탭) ── */
+  const LS_SCREEN = "cpa_screen_v1";
+  function showScreen(id){
+    document.querySelectorAll(".screen").forEach(el => el.classList.toggle("on", el.id === id));
+    document.querySelectorAll(".tabbtn").forEach(b => b.classList.toggle("on", b.dataset.screen === id));
+    save(LS_SCREEN, id);
+    window.scrollTo({top:0});
+  }
+  document.querySelector(".tabbar").addEventListener("click", e => {
+    const b = e.target.closest(".tabbtn"); if(!b) return;
+    showScreen(b.dataset.screen);
+  });
+  (function(){
+    const saved = load(LS_SCREEN, "sc-ask");
+    showScreen(document.getElementById(saved) ? saved : "sc-ask");
+  })();
+
   /* ── 시작 ── */
-  render(); dday(); paintLog(); paintSyncUI();
+  render(); dday(); paintSyncUI();
   if(syncKey) syncNow(true);
-  // 잔디밭은 최신 주가 보이도록 오른쪽 끝으로
-  const hs = document.querySelector(".heat-scroll");
-  hs.scrollLeft = hs.scrollWidth;
 </script>
 </body>
 </html>
