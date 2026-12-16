@@ -292,6 +292,13 @@
   .ask-note .sub{padding:2px 7px;border-radius:5px;font-size:9.5px;font-weight:700;color:#06100d}
   .ask-note .why{border:1px solid var(--hair);border-radius:5px;padding:1px 6px}
   .ask-note{cursor:pointer}
+  .ask-note .nphotos{display:flex;gap:6px;flex-wrap:wrap;padding-top:4px}
+  .ask-note .nphotos img{width:72px;height:72px;object-fit:cover;border-radius:8px;
+    border:1px solid var(--hair);cursor:zoom-in}
+  .lightbox{position:fixed;inset:0;z-index:60;background:rgba(3,9,7,.93);display:none;
+    align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
+  .lightbox.on{display:flex}
+  .lightbox img{max-width:100%;max-height:100%;border-radius:10px}
   .ask-note .t{font-size:12.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
   .ask-note .ans{font-size:12.5px;line-height:1.8;white-space:pre-wrap;word-break:break-word;
     color:var(--ink-2);padding-top:9px;margin-top:2px;border-top:1px dashed var(--hair)}
@@ -686,6 +693,7 @@
   </div>
 </dialog>
 
+<div class="lightbox" id="lightbox" role="dialog" aria-label="사진 크게 보기"><img id="lightboxImg" alt=""></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1121,6 +1129,10 @@
             + (v.star ? '<span class="why" style="color:var(--gold);border-color:var(--gold)">복습</span>' : '')
           + '</div>'
           + '<div class="t">' + esc(v.t || "") + '</div>'
+          + ((v.p && v.p.length)
+              ? '<div class="nphotos">' + v.p.map(id =>
+                  '<img src="/api/photo?id=' + esc(id) + '" data-zoom="' + esc(id) + '" alt="첨부 사진" loading="lazy">').join("") + '</div>'
+              : '')
           + (v.a ? '<div class="ans">' + esc(v.a) + '</div>'
                  : '<div class="ans none">저장할 때 풀이가 없었어요. 질문 탭에서 물어본 뒤 저장하면 함께 담깁니다.</div>')
           + '<div class="more">' + (v.a ? '풀이 · 개념 보기' : '안내 보기') + '</div>'
@@ -1141,6 +1153,8 @@
       notes.splice(i, 1); save(LS.notes, notes); schedulePush(); paintAskMeta();
       return;
     }
+    const zoom = e.target.closest("[data-zoom]");
+    if(zoom){ $("#lightboxImg").src = "/api/photo?id=" + zoom.dataset.zoom; $("#lightbox").classList.add("on"); return; }
     const st = e.target.closest("[data-star]");
     if(st){
       const n = notes.find(v => v.id === st.dataset.star);
@@ -1626,7 +1640,10 @@
       });
     }
 
-    $("#reloadBtn").addEventListener("click", async () => {
+    $("#lightbox").addEventListener("click", () => $("#lightbox").classList.remove("on"));
+  document.addEventListener("keydown", e => { if(e.key === "Escape") $("#lightbox").classList.remove("on"); });
+
+  $("#reloadBtn").addEventListener("click", async () => {
       $("#reloadBtn").textContent = "확인하는 중…";
       try{ if(swReg) await swReg.update(); }catch(err){}
       setTimeout(() => location.reload(), 300);
