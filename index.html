@@ -268,8 +268,7 @@
   .ask-meta{border:none;background:none;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);
     cursor:pointer;padding:3px 7px;border-radius:6px;transition:color .15s,background .15s}
   .ask-meta:hover{color:var(--accent);background:var(--glass-2)}
-  .ask-notes{display:none;flex-direction:column;gap:9px;padding-top:11px;border-top:1px solid var(--hair)}
-  .ask-notes.on{display:flex}
+  .notescard{padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
   .ask-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:3px}
   .ask-chips::-webkit-scrollbar{display:none}
   .ask-chip{flex-shrink:0;border:1px solid var(--hair);background:var(--glass-2);color:var(--ink-2);
@@ -280,7 +279,7 @@
   @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ask-chip.on{color:#04211a}}
   :root[data-theme="dark"] .ask-chip.on{color:#04211a}
   :root[data-theme="light"] .ask-chip.on{color:#fff}
-  .ask-list{display:flex;flex-direction:column;gap:7px;max-height:360px;overflow-y:auto}
+  .ask-list{display:flex;flex-direction:column;gap:7px}
   .ask-note{position:relative;border:1px solid var(--hair);background:var(--glass-2);border-radius:10px;
     padding:10px 34px 10px 12px;display:flex;flex-direction:column;gap:5px}
   .ask-note .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-family:var(--mono);
@@ -304,9 +303,6 @@
   #sc-ask .ask-out{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
   /* 정리 목록을 펼치면 높이 제한을 풀어 페이지로 넘긴다 */
   body.ask-fit .wrap{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
-  body.notes-open #sc-ask.on{height:auto}
-  body.notes-open.ask-fit .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
-  body.notes-open #sc-ask .ask-out{min-height:34vh;max-height:46vh}
 
   .tobottom{position:absolute;right:6px;bottom:96px;z-index:5;border:1px solid var(--hair);
     background:var(--glass);color:var(--ink-2);border-radius:999px;padding:6px 13px;font-family:inherit;
@@ -321,7 +317,7 @@
   .top{position:sticky;top:calc(env(safe-area-inset-top));z-index:30}
 
   .tabbar{
-    position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);
+    position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);
     padding:6px 8px calc(6px + env(safe-area-inset-bottom));
     background:var(--glass);border-top:1px solid var(--glass-brd);
     -webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);
@@ -329,7 +325,12 @@
   .tabbtn{display:flex;flex-direction:column;align-items:center;gap:3px;border:none;background:none;
     color:var(--ink-3);font-family:inherit;font-size:10.5px;font-weight:600;cursor:pointer;
     padding:7px 4px 5px;border-radius:12px;transition:color .15s,background .15s}
+  .tabbtn{position:relative}
   .tabbtn .ic{font-size:18px;line-height:1;filter:grayscale(1) opacity(.55);transition:filter .15s}
+  .tabbtn .badge{position:absolute;top:5px;right:calc(50% - 18px);min-width:16px;height:16px;
+    border-radius:8px;background:var(--accent);color:#06100d;font-size:9.5px;font-weight:800;
+    line-height:16px;text-align:center;padding:0 4px}
+  .tabbtn .badge[hidden]{display:none}
   .tabbtn:hover{color:var(--ink-2)}
   .tabbtn.on{color:var(--accent);background:var(--glass-2)}
   .tabbtn.on .ic{filter:none}
@@ -524,15 +525,10 @@
       <div class="ask glass">
         <div class="deck-hd">
           <h2>질문 · 미니테스트</h2>
-          <button class="ask-meta" id="askMeta" type="button" aria-expanded="false">정리 0개 ▾</button>
         </div>
         <div class="ask-row">
           <div class="sel-wrap"><select class="sel" id="askSubject" aria-label="질문할 과목"></select></div>
           <button class="btn" id="askQuiz" type="button">미니테스트</button>
-        </div>
-        <div class="duebar" id="dueBar" style="display:none">
-          <span class="t" id="dueText"></span>
-          <button class="btn" id="dueBtn" type="button">복습 테스트</button>
         </div>
         <div class="ask-out" id="askOut" aria-live="polite"></div>
         <button class="tobottom" id="toBottom" type="button" hidden>↓ 최신 대화</button>
@@ -550,10 +546,21 @@
           <button class="btn ghost" id="askClear" type="button">대화 비우기</button>
         </div>
 
-        <div class="ask-notes" id="askNotes">
-          <div class="ask-chips" id="askChips"></div>
-          <div class="ask-list" id="askList"></div>
+      </div>
+    </section>
+
+    <section class="screen" id="sc-notes">
+      <div class="notescard glass">
+        <div class="deck-hd">
+          <h2>과목별 정리</h2>
+          <span class="meta" id="notesMeta">0개</span>
         </div>
+        <div class="duebar" id="dueBar" style="display:none">
+          <span class="t" id="dueText"></span>
+          <button class="btn" id="dueBtn" type="button">복습 테스트</button>
+        </div>
+        <div class="ask-chips" id="askChips"></div>
+        <div class="ask-list" id="askList"></div>
       </div>
     </section>
 
@@ -612,6 +619,7 @@
 
   <nav class="tabbar" aria-label="화면 전환">
     <button class="tabbtn on" data-screen="sc-ask" type="button"><span class="ic">💬</span><span>질문</span></button>
+    <button class="tabbtn" data-screen="sc-notes" type="button"><span class="ic">📒</span><span>정리</span><span class="badge" id="dueBadge" hidden></span></button>
     <button class="tabbtn" data-screen="sc-sites" type="button"><span class="ic">🔗</span><span>사이트</span></button>
     <button class="tabbtn" data-screen="sc-memo" type="button"><span class="ic">📝</span><span>메모</span></button>
     <button class="tabbtn" data-screen="sc-set" type="button"><span class="ic">⚙️</span><span>설정</span></button>
@@ -1038,6 +1046,7 @@
     const n = Math.min(QUIZ_N, pick.length);
     pick.forEach(scheduleNote);
     save(LS.notes, notes); schedulePush(); paintDue(); paintAskMeta();
+    showScreen("sc-ask");
     runAsk("복습 테스트 " + n + "문제", {mode:"quiz", notes:pick, count:n});
   });
 
@@ -1047,10 +1056,10 @@
   const askFiltered = () => askFilter === "전체" ? notes : notes.filter(v => v.s === askFilter);
 
   function paintAskMeta(){
-    const open = $("#askNotes").classList.contains("on");
-    $("#askMeta").textContent = "정리 " + notes.length + "개 " + (open ? "▴" : "▾");
-    $("#askMeta").setAttribute("aria-expanded", open ? "true" : "false");
-    if(!open) return;
+    $("#notesMeta").textContent = notes.length + "개";
+    const due = dueNotes().length;
+    const badge = $("#dueBadge");
+    badge.hidden = !due; badge.textContent = due > 99 ? "99+" : due;
 
     const counts = {};
     notes.forEach(v => { counts[v.s] = (counts[v.s] || 0) + 1; });
@@ -1074,12 +1083,6 @@
       : '<div class="ask-empty">이 과목엔 정리해둔 게 없어요.<br>개념이나 틀린 내용을 적고 "과목에 정리"를 눌러보세요.</div>';
   }
 
-  $("#askMeta").addEventListener("click", () => {
-    const open = $("#askNotes").classList.toggle("on");
-    document.body.classList.toggle("notes-open", open);
-    paintAskMeta();
-    if(!open) outEl.scrollTop = outEl.scrollHeight;
-  });
   $("#askChips").addEventListener("click", e => {
     const b = e.target.closest("[data-chip]"); if(!b) return;
     askFilter = b.dataset.chip; paintAskMeta();
@@ -1268,7 +1271,8 @@
     const pick = pool.slice().sort((a, b) => (a.nx || 0) - (b.nx || 0)).slice(0, NOTES_SENT);
     const n = Math.min(QUIZ_N, pick.length);
     pick.forEach(scheduleNote);
-    save(LS.notes, notes); schedulePush(); paintDue();
+    save(LS.notes, notes); schedulePush(); paintDue(); paintAskMeta();
+    showScreen("sc-ask");
     runAsk("정리노트로 " + n + "문제 테스트" + (askFilter === "전체" ? "" : " (" + askFilter + ")"),
            {mode:"quiz", notes:pick, count:n});
   });
