@@ -7,11 +7,13 @@ const KEY_RE = /^[A-Za-z0-9_-]{24,80}$/;
 // 모델은 환경변수로 바꿀 수 있다 (OPENAI_MODEL). 기본은 중간 등급.
 // gpt-6-astra 가 최상위, gpt-6.1-sol 은 성능이 근접하면서 더 싸다.
 const MODEL = process.env.OPENAI_MODEL || "gpt-6.1-sol";
-const EFFORT = process.env.OPENAI_EFFORT || "high";   // low | medium | high | xhigh | max
+// high 로 두니 긴 답변이 2분 걸렸다. 수험생은 기다리지 못한다.
+// medium 으로 낮춘다 — 개념 설명·풀이 품질은 충분하다. 되돌리려면 환경변수로.
+const EFFORT = process.env.OPENAI_EFFORT || "medium";   // low | medium | high | xhigh | max
 const MAX_OUT = 8000;           // 추론 토큰도 여기서 함께 소모된다
 // 답이 길면 10초를 넘긴다. 기본값(15초)이면 그대로 끊겨서
 // "인터넷 연결을 확인해주세요"가 뜬다. 넉넉히 둔다.
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 const MAX_Q = 4000;             // 질문 한 번의 길이 상한
 const MAX_TURNS = 10;           // 되돌려 보내는 대화 왕복 수
