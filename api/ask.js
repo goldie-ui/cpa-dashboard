@@ -67,6 +67,7 @@ function cleanHistory(raw) {
 function quizPrompt(notes, n) {
   const lines = notes.slice(0, MAX_NOTES).map(
     v => "- [" + (v.s || "?") + " / " + (v.w || "?") + " / " + (v.d || "?") + "] " + String(v.t || "").slice(0, 300)
+         + (v.a ? "\n  (당시 풀이 요지) " + String(v.a).slice(0, 300) : "")
   ).join("\n");
   return "아래는 내가 틀린 문제 기록이다. 이 중 " + n + "문제를 골라 미니테스트를 내라.\n\n"
     + "- 문제만 내고 정답과 해설은 쓰지 마라. 내가 답한 뒤에 채점한다.\n"

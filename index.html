@@ -286,7 +286,15 @@
     font-size:10px;color:var(--ink-3)}
   .ask-note .sub{padding:2px 7px;border-radius:5px;font-size:9.5px;font-weight:700;color:#06100d}
   .ask-note .why{border:1px solid var(--hair);border-radius:5px;padding:1px 6px}
+  .ask-note{cursor:pointer}
   .ask-note .t{font-size:12.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
+  .ask-note .ans{font-size:12.5px;line-height:1.8;white-space:pre-wrap;word-break:break-word;
+    color:var(--ink-2);padding-top:9px;margin-top:2px;border-top:1px dashed var(--hair)}
+  .ask-note .ans.none{color:var(--ink-3);font-style:italic}
+  .ask-note .more{font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:.04em}
+  .ask-note .more::after{content:" ▾"}
+  .ask-note:not(.collapsed) .more::after{content:" ▴"}
+  .ask-note.collapsed .ans{display:none}
   .ask-note .del{position:absolute;top:8px;right:9px;border:none;background:none;color:var(--ink-3);
     cursor:pointer;font-size:15px;line-height:1;padding:2px 5px;border-radius:5px;opacity:.55}
   .ask-note .del:hover{color:#d0453f;opacity:1}
@@ -1072,14 +1080,18 @@
     const list = askFiltered().slice().reverse();   // 최근 것부터
     $("#askList").innerHTML = list.length
       ? list.map(v =>
-          '<div class="ask-note' + (isDue(v) ? " due" : "") + '" data-id="' + esc(v.id) + '">'
+          '<div class="ask-note collapsed' + (isDue(v) ? " due" : "") + '" data-id="' + esc(v.id) + '">'
           + '<button class="del" data-del="' + esc(v.id) + '" aria-label="삭제" title="삭제">×</button>'
           + '<div class="top">'
             + '<span class="sub" style="background:' + askSubColor(v.s) + '">' + esc(v.s || "기타") + '</span>'
             + '<span>' + esc(String(v.d || "").slice(5)) + '</span>'
             + (v.w ? '<span class="why">' + esc(v.w) + '</span>' : '')
           + '</div>'
-          + '<div class="t">' + esc(v.t || "") + '</div></div>').join("")
+          + '<div class="t">' + esc(v.t || "") + '</div>'
+          + (v.a ? '<div class="ans">' + esc(v.a) + '</div>'
+                 : '<div class="ans none">저장할 때 풀이가 없었어요. 질문 탭에서 물어본 뒤 저장하면 함께 담깁니다.</div>')
+          + '<div class="more">' + (v.a ? '풀이 · 개념 보기' : '안내 보기') + '</div>'
+          + '</div>').join("")
       : '<div class="ask-empty">이 과목엔 정리해둔 게 없어요.<br>개념이나 틀린 내용을 적고 "과목에 정리"를 눌러보세요.</div>';
   }
 
@@ -1088,11 +1100,16 @@
     askFilter = b.dataset.chip; paintAskMeta();
   });
   $("#askList").addEventListener("click", e => {
-    const b = e.target.closest("[data-del]"); if(!b) return;
-    const i = notes.findIndex(v => v.id === b.dataset.del);
-    if(i < 0) return;
-    if(!confirm("이 오답을 삭제할까요?")) return;
-    notes.splice(i, 1); save(LS.notes, notes); schedulePush(); paintAskMeta();
+    const del = e.target.closest("[data-del]");
+    if(del){
+      const i = notes.findIndex(v => v.id === del.dataset.del);
+      if(i < 0) return;
+      if(!confirm("이 정리를 삭제할까요?")) return;
+      notes.splice(i, 1); save(LS.notes, notes); schedulePush(); paintAskMeta();
+      return;
+    }
+    const card = e.target.closest(".ask-note");   // 눌러서 풀이 펼치기
+    if(card) card.classList.toggle("collapsed");
   });
 
   // 오답노트는 추가만 한다 — id 기준으로 없는 것만 합치므로 어느 기기 기록도 유실되지 않는다.
@@ -1105,7 +1122,7 @@
       if(!v || typeof v.id !== "string" || have.has(v.id)) return;
       if(typeof v.t !== "string" || !v.t) return;
       notes.push({id:v.id, d:String(v.d || ""), s:String(v.s || ""), w:String(v.w || ""), t:v.t.slice(0, 600),
-                  r:Number(v.r) || 0, nx:Number(v.nx) || 0});
+                  a:String(v.a || "").slice(0, 4000), r:Number(v.r) || 0, nx:Number(v.nx) || 0});
       have.add(v.id); add++;
     });
     if(!add) return false;
@@ -1314,7 +1331,9 @@
     const w = $("#askWhy").value;
     if(!w){ toast("분류를 골라주세요.\n개념정리 · 개념모름 · 계산실수 · 문제오독"); return; }
     notes.push({id:Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
-                d:today(), s:$("#askSubject").value, w:w, t:t, r:0, nx:Date.now() + DAY});
+                d:today(), s:$("#askSubject").value, w:w, t:t,
+                a:String(lastAnswer() || "").slice(0, 4000),   // 풀이·개념을 같이 남겨야 나중에 볼 게 있다
+                r:0, nx:Date.now() + DAY});
     save(LS.notes, notes); schedulePush();
     $("#askQ").value = ""; $("#askWhy").value = "";
     paintAskMeta();
