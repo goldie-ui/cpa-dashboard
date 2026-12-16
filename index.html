@@ -873,15 +873,17 @@
   $("#q").addEventListener("input", render);
 
   /* ── D-day ── */
+  const EXAM_DATE = "2027-02-28";   // 제62회 1차 (금융위 공고 제2026-767호)
   function dday(){
-    const v = load(LS.dday, null), n = $("#ddayNum"), c = $("#ddayCap"), i = $("#ddayInput");
+    const v = load(LS.dday, EXAM_DATE), n = $("#ddayNum"), c = $("#ddayCap"), i = $("#ddayInput");
     if(!v){ n.textContent = "D-day 설정"; n.classList.remove("set"); c.textContent = "목표일을 정해보세요"; return; }
     i.value = v;
     const t = new Date(v+"T00:00:00"), now = new Date(); now.setHours(0,0,0,0);
     const d = Math.round((t-now)/864e5);
     n.classList.add("set");
     n.textContent = d>0 ? "D-"+d : d===0 ? "D-DAY" : "D+"+(-d);
-    c.textContent = t.toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric"});
+    c.textContent = t.toLocaleDateString("ko-KR",{year:"numeric",month:"long",day:"numeric"})
+      + (v === EXAM_DATE ? " · 제62회 1차" : "");
   }
   $("#ddayInput").addEventListener("change", e => {
     e.target.value ? save(LS.dday, e.target.value) : localStorage.removeItem(LS.dday);
