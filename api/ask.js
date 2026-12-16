@@ -40,8 +40,14 @@ function section(md, heading) {
 function systemFor(md, subject) {
   const common = section(md, "## 공통");
   if (!common) return null;
+  const exam = section(md, "## 시험 제도");
+  const amend = section(md, "## 개정");
   const layer = subject ? section(md, "### " + subject) : "";
-  return layer ? common + "\n\n[" + subject + " 추가 지침]\n" + layer : common;
+  let out = common;
+  if (exam) out += "\n\n[시험 제도]\n" + exam;
+  if (amend) out += "\n\n[개정]\n" + amend;
+  if (layer) out += "\n\n[" + subject + " 추가 지침]\n" + layer;
+  return out;
 }
 
 function parseBody(req) {
