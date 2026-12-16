@@ -1052,12 +1052,14 @@
   }
 
   // 질문한 건 버튼을 누르지 않아도 다 담는다. 별표(★)는 복습 우선순위 표시일 뿐.
-  function autoNote(q, a){
+  function autoNote(q, a, photos){
     const key = String(a).slice(0, 80);
     if(notes.some(v => String(v.a || "").slice(0, 80) === key)) return;   // 같은 답변 두 번 담지 않기
     notes.push({id:Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
                 d:today(), s:curSub(), w:"", t:String(q || "").slice(0, 600),
-                a:String(a).slice(0, 4000), star:false, auto:true,
+                a:String(a).slice(0, 4000),
+                p:Array.isArray(photos) ? photos : [],
+                star:false, auto:true,
                 r:0, nx:Date.now() + DAY});
     save(LS.notes, notes); schedulePush();
     paintAskMeta(); paintDue();
@@ -1175,7 +1177,9 @@
       if(!v || typeof v.id !== "string" || have.has(v.id)) return;
       if(typeof v.t !== "string" || !v.t) return;
       notes.push({id:v.id, d:String(v.d || ""), s:String(v.s || ""), w:String(v.w || ""), t:v.t.slice(0, 600),
-                  a:String(v.a || "").slice(0, 4000), r:Number(v.r) || 0, nx:Number(v.nx) || 0});
+                  a:String(v.a || "").slice(0, 4000),
+                  p:Array.isArray(v.p) ? v.p.filter(x => typeof x === "string").slice(0, 6) : [],
+                  star:!!v.star, r:Number(v.r) || 0, nx:Number(v.nx) || 0});
       have.add(v.id); add++;
     });
     if(!add) return false;
@@ -1247,7 +1251,7 @@
     return false;
   }
 
-  async function runAsk(userLine, body){
+  async function runAsk(userLine, body, rawImgs){
     if(asking || !askReady()) return;
     chat.push({role:"user", content:userLine, t:Date.now()});
     asking = true; paintChat();
@@ -1255,7 +1259,10 @@
       const j = await callAsk(body);
       const answer = (j.text || "(빈 답변)") + (j.truncated ? "\n\n(길어서 잘렸어요. 나눠서 물어봐주세요.)" : "");
       chat.push({role:"assistant", t:Date.now(), content:answer});
-      if(body && body.mode !== "quiz") autoNote(userLine, answer);
+      if(body && body.mode !== "quiz"){
+        const ids = await keepPhotos(rawImgs);
+        autoNote(userLine, answer, ids);
+      }
     }catch(err){
       chat.push({role:"assistant", content:askError(err), err:true, t:Date.now()});
     }finally{
@@ -1325,6 +1332,20 @@
     paintImgs();
   });
 
+  // 사진을 보관소에 올려 id를 받는다. 실패해도 질문은 그대로 간다 — 답을 못 받는 쪽이 더 나쁘다.
+  async function keepPhotos(dataUrls){
+    if(!syncKey || !dataUrls || !dataUrls.length) return [];
+    const ids = [];
+    for(const u of dataUrls){
+      try{
+        const r = await fetch("/api/photo", {method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({key:syncKey, dataUrl:u})});
+        if(r.ok){ const j = await r.json(); if(j && j.id) ids.push(j.id); }
+      }catch(err){}
+    }
+    return ids;
+  }
+
   function sendQuestion(){
     if(asking) return;
     const q = $("#askQ").value.trim();
@@ -1333,7 +1354,7 @@
     $("#askQ").value = ""; growInput();
     pendingImgs = []; paintImgs();
     const line = (q || "이 문제 풀어줘.") + (imgs.length ? "   [사진 " + imgs.length + "장]" : "");
-    runAsk(line, {mode:"ask", question:q, images:imgs, history:chat.slice()});
+    runAsk(line, {mode:"ask", question:q, images:imgs, history:chat.slice()}, imgs);
   }
 
   $("#askSend").addEventListener("click", sendQuestion);
