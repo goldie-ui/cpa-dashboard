@@ -300,6 +300,10 @@
   .ask-note .more::after{content:" ▾"}
   .ask-note:not(.collapsed) .more::after{content:" ▴"}
   .ask-note.collapsed .ans{display:none}
+  .ask-note .star{position:absolute;top:7px;right:30px;border:none;background:none;color:var(--ink-3);
+    cursor:pointer;font-size:14px;line-height:1;padding:2px 4px;border-radius:5px;opacity:.6}
+  .ask-note .star:hover{opacity:1;color:var(--gold)}
+  .ask-note .star.on{opacity:1;color:var(--gold)}
   .ask-note .del{position:absolute;top:8px;right:9px;border:none;background:none;color:var(--ink-3);
     cursor:pointer;font-size:15px;line-height:1;padding:2px 5px;border-radius:5px;opacity:.55}
   .ask-note .del:hover{color:#d0453f;opacity:1}
@@ -1037,12 +1041,29 @@
     return hit;
   }
 
+  // 질문한 건 버튼을 누르지 않아도 다 담는다. 별표(★)는 복습 우선순위 표시일 뿐.
+  function autoNote(q, a){
+    const key = String(a).slice(0, 80);
+    if(notes.some(v => String(v.a || "").slice(0, 80) === key)) return;   // 같은 답변 두 번 담지 않기
+    notes.push({id:Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+                d:today(), s:curSub(), w:"", t:String(q || "").slice(0, 600),
+                a:String(a).slice(0, 4000), star:false, auto:true,
+                r:0, nx:Date.now() + DAY});
+    save(LS.notes, notes); schedulePush();
+    paintAskMeta(); paintDue();
+  }
+
   // 복습 간격 — 맞힐수록 뜸하게. 간격 반복이 몰아보기보다 오래 남는다.
   const REVIEW_DAYS = [1, 3, 7, 14, 30];
   const DAY = 864e5;
   // nx 가 없으면 복습 주기가 생기기 전에 저장한 것 → 바로 복습 대상으로 본다
   const isDue = n => !n.nx || n.nx <= Date.now();
-  const dueNotes = () => notes.filter(isDue);
+  // 질문은 전부 자동으로 담기므로, 복습은 내가 별표한 것을 먼저 본다.
+  // 별표가 하나도 없으면 전체에서 때가 된 것을 쓴다.
+  function dueNotes(){
+    const starred = notes.filter(n => n.star && isDue(n));
+    return starred.length ? starred : notes.filter(isDue);
+  }
   function scheduleNote(n){
     n.r = (n.r || 0) + 1;
     n.nx = Date.now() + REVIEW_DAYS[Math.min(n.r - 1, REVIEW_DAYS.length - 1)] * DAY;
@@ -1050,7 +1071,9 @@
   function paintDue(){
     const due = dueNotes();
     $("#dueBar").style.display = due.length ? "flex" : "none";
-    if(due.length) $("#dueText").textContent = "복습할 것 " + due.length + "개";
+    const starred = notes.some(n => n.star);
+    if(due.length) $("#dueText").textContent =
+      (starred ? "복습할 것 " : "복습 후보 ") + due.length + "개";
   }
   $("#dueBtn").addEventListener("click", () => {
     const due = dueNotes();
@@ -1087,10 +1110,13 @@
       ? list.map(v =>
           '<div class="ask-note collapsed' + (isDue(v) ? " due" : "") + '" data-id="' + esc(v.id) + '">'
           + '<button class="del" data-del="' + esc(v.id) + '" aria-label="삭제" title="삭제">×</button>'
+          + '<button class="star' + (v.star ? " on" : "") + '" data-star="' + esc(v.id) + '" '
+          + 'aria-label="복습 표시" title="복습 표시">' + (v.star ? "★" : "☆") + '</button>'
           + '<div class="top">'
             + '<span class="sub" style="background:' + askSubColor(v.s) + '">' + esc(v.s || "기타") + '</span>'
             + '<span>' + esc(String(v.d || "").slice(5)) + '</span>'
             + (v.w ? '<span class="why">' + esc(v.w) + '</span>' : '')
+            + (v.star ? '<span class="why" style="color:var(--gold);border-color:var(--gold)">복습</span>' : '')
           + '</div>'
           + '<div class="t">' + esc(v.t || "") + '</div>'
           + (v.a ? '<div class="ans">' + esc(v.a) + '</div>'
@@ -1111,6 +1137,12 @@
       if(i < 0) return;
       if(!confirm("이 정리를 삭제할까요?")) return;
       notes.splice(i, 1); save(LS.notes, notes); schedulePush(); paintAskMeta();
+      return;
+    }
+    const st = e.target.closest("[data-star]");
+    if(st){
+      const n = notes.find(v => v.id === st.dataset.star);
+      if(n){ n.star = !n.star; save(LS.notes, notes); schedulePush(); paintAskMeta(); paintDue(); }
       return;
     }
     const card = e.target.closest(".ask-note");   // 눌러서 풀이 펼치기
@@ -1145,16 +1177,17 @@
       return;
     }
     document.body.classList.add("chatting");
-    const saved = new Set(notes.map(v => String(v.a || "").slice(0, 80)).filter(Boolean));
+    const byAnswer = new Map(notes.filter(v => v.a).map(v => [String(v.a).slice(0, 80), v]));
     out.innerHTML =
       chat.map((m, i) => {
         const bub = '<div class="bub ' + (m.role === "user" ? "me" : "ai" + (m.err ? " err" : "")) + '">'
           + esc(m.content) + '</div>';
         // 답변 밑에 한 번 누르면 바로 정리에 담긴다 — 분류 고르는 수고를 없앤다
         if(m.role !== "assistant" || m.err) return bub;
-        const done = saved.has(String(m.content).slice(0, 80));
-        return bub + '<button class="savebub' + (done ? " done" : "") + '" data-save="' + i + '"'
-          + (done ? " disabled" : "") + '>' + (done ? "✓ 정리에 담김" : "＋ 정리에 담기") + '</button>';
+        const n = byAnswer.get(String(m.content).slice(0, 80));
+        const on = n && n.star;
+        return bub + '<button class="savebub' + (on ? " done" : "") + '" data-save="' + i + '">'
+          + (on ? "★ 복습 목록에 있음" : "☆ 복습에 표시") + '</button>';
       }).join("")
       + (asking ? '<div class="bub ai"><span class="ask-busy"><i></i><i></i><i></i></span></div>' : "");
     requestAnimationFrame(() => {
@@ -1204,8 +1237,9 @@
     asking = true; paintChat();
     try{
       const j = await callAsk(body);
-      chat.push({role:"assistant", t:Date.now(),
-                 content:(j.text || "(빈 답변)") + (j.truncated ? "\n\n(길어서 잘렸어요. 나눠서 물어봐주세요.)" : "")});
+      const answer = (j.text || "(빈 답변)") + (j.truncated ? "\n\n(길어서 잘렸어요. 나눠서 물어봐주세요.)" : "");
+      chat.push({role:"assistant", t:Date.now(), content:answer});
+      if(body && body.mode !== "quiz") autoNote(userLine, answer);
     }catch(err){
       chat.push({role:"assistant", content:askError(err), err:true, t:Date.now()});
     }finally{
@@ -1312,16 +1346,22 @@
     const b = e.target.closest("[data-save]"); if(!b) return;
     const i = +b.dataset.save;
     const ans = chat[i]; if(!ans || ans.role !== "assistant") return;
-    let q = "";
-    for(let k = i - 1; k >= 0; k--){ if(chat[k].role === "user"){ q = chat[k].content; break; } }
-    notes.push({id:Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
-                d:today(), s:curSub(), w:$("#askWhy").value || "개념정리",
-                t:String(q || "(질문 없음)").slice(0, 600),
-                a:String(ans.content).slice(0, 4000),
-                r:0, nx:Date.now() + DAY});
+    const key = String(ans.content).slice(0, 80);
+    let n = notes.find(v => String(v.a || "").slice(0, 80) === key);
+    if(!n){   // 자동 저장이 실패했던 경우 대비
+      let q = "";
+      for(let k = i - 1; k >= 0; k--){ if(chat[k].role === "user"){ q = chat[k].content; break; } }
+      n = {id:Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+           d:today(), s:curSub(), w:"", t:String(q || "(질문 없음)").slice(0, 600),
+           a:String(ans.content).slice(0, 4000), star:false, auto:true,
+           r:0, nx:Date.now() + DAY};
+      notes.push(n);
+    }
+    n.star = !n.star;
+    if(n.star && $("#askWhy").value) n.w = $("#askWhy").value;
     save(LS.notes, notes); schedulePush();
     paintAskMeta(); paintDue(); paintChat();
-    toast(curSub() + "에 담았어요. (" + notes.length + "개)\n내일 복습 목록에 나타납니다.");
+    toast(n.star ? "복습 목록에 표시했어요." : "복습 표시를 뗐어요.");
   });
 
   $("#askClear").addEventListener("click", () => {
