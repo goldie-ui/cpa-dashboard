@@ -229,6 +229,11 @@
   .ask-out .ai{align-self:flex-start;background:var(--glass-2);border:1px solid var(--hair);
     border-bottom-left-radius:5px}
   .ask-out .ai.err{border-color:rgba(208,69,63,.4);color:#d0453f}
+  .savebub{align-self:flex-start;margin:-4px 0 2px;border:1px solid var(--hair);background:var(--glass-2);
+    color:var(--ink-3);border-radius:999px;padding:4px 11px;font-family:inherit;font-size:11px;
+    font-weight:600;cursor:pointer;transition:color .15s,border-color .15s}
+  .savebub:hover{color:var(--accent);border-color:var(--accent-glow)}
+  .savebub.done{color:var(--accent);border-color:var(--accent-glow);cursor:default}
   .ask-out .hello{margin:auto;text-align:center;color:var(--ink-3);font-size:13px;line-height:1.8;padding:20px 10px}
   .ask-out .hello b{display:block;color:var(--ink-2);font-size:14px;margin-bottom:6px}
   .ask-busy{display:inline-flex;gap:4px;align-items:center}
@@ -1140,9 +1145,17 @@
       return;
     }
     document.body.classList.add("chatting");
+    const saved = new Set(notes.map(v => String(v.a || "").slice(0, 80)).filter(Boolean));
     out.innerHTML =
-      chat.map(m => '<div class="bub ' + (m.role === "user" ? "me" : "ai" + (m.err ? " err" : "")) + '">'
-        + esc(m.content) + '</div>').join("")
+      chat.map((m, i) => {
+        const bub = '<div class="bub ' + (m.role === "user" ? "me" : "ai" + (m.err ? " err" : "")) + '">'
+          + esc(m.content) + '</div>';
+        // 답변 밑에 한 번 누르면 바로 정리에 담긴다 — 분류 고르는 수고를 없앤다
+        if(m.role !== "assistant" || m.err) return bub;
+        const done = saved.has(String(m.content).slice(0, 80));
+        return bub + '<button class="savebub' + (done ? " done" : "") + '" data-save="' + i + '"'
+          + (done ? " disabled" : "") + '>' + (done ? "✓ 정리에 담김" : "＋ 정리에 담기") + '</button>';
+      }).join("")
       + (asking ? '<div class="bub ai"><span class="ask-busy"><i></i><i></i><i></i></span></div>' : "");
     requestAnimationFrame(() => {
       out.scrollTop = out.scrollHeight;
@@ -1294,6 +1307,23 @@
            {mode:"quiz", notes:pick, count:n});
   });
 
+  // 말풍선의 '정리에 담기' — 직전 질문과 그 답변을 한 쌍으로 저장한다
+  $("#askOut").addEventListener("click", e => {
+    const b = e.target.closest("[data-save]"); if(!b) return;
+    const i = +b.dataset.save;
+    const ans = chat[i]; if(!ans || ans.role !== "assistant") return;
+    let q = "";
+    for(let k = i - 1; k >= 0; k--){ if(chat[k].role === "user"){ q = chat[k].content; break; } }
+    notes.push({id:Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
+                d:today(), s:curSub(), w:$("#askWhy").value || "개념정리",
+                t:String(q || "(질문 없음)").slice(0, 600),
+                a:String(ans.content).slice(0, 4000),
+                r:0, nx:Date.now() + DAY});
+    save(LS.notes, notes); schedulePush();
+    paintAskMeta(); paintDue(); paintChat();
+    toast(curSub() + "에 담았어요. (" + notes.length + "개)\n내일 복습 목록에 나타납니다.");
+  });
+
   $("#askClear").addEventListener("click", () => {
     if(chat.length && !confirm(curSub() + " 대화를 비울까요?\n저장해둔 오답은 그대로 남습니다.")) return;
     chat = []; saveChat(); paintChat();
@@ -1328,8 +1358,7 @@
   $("#askSave").addEventListener("click", () => {
     const t = ($("#askQ").value.trim() || lastUserLine()).slice(0, 600);
     if(!t){ toast("저장할 내용이 없어요.\n개념이나 틀린 내용을 입력창에 적어주세요."); return; }
-    const w = $("#askWhy").value;
-    if(!w){ toast("분류를 골라주세요.\n개념정리 · 개념모름 · 계산실수 · 문제오독"); return; }
+    const w = $("#askWhy").value || "개념정리";   // 안 고르면 개념정리로 둔다
     notes.push({id:Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
                 d:today(), s:$("#askSubject").value, w:w, t:t,
                 a:String(lastAnswer() || "").slice(0, 4000),   // 풀이·개념을 같이 남겨야 나중에 볼 게 있다
