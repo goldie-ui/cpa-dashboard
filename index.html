@@ -217,8 +217,10 @@
   .ask-row .sel-wrap{flex:1;min-width:0}
   .ask-row .btn{flex-shrink:0}
   /* 대화창 — 말풍선으로 주고받는 형태 */
+  /* scroll-behavior:smooth 를 두면 새 답이 왔을 때 맨 아래까지 미끄러지는 동안
+     중간이 보인다. 자동 이동은 즉시, '최신 대화' 버튼만 부드럽게 간다. */
   .ask-out{display:flex;flex-direction:column;gap:10px;min-height:46vh;max-height:60vh;overflow-y:auto;
-    padding:14px 4px 4px;scroll-behavior:smooth}
+    padding:14px 4px 4px}
   .ask-out .bub{max-width:88%;padding:10px 13px;border-radius:15px;font-size:13.5px;line-height:1.7;
     white-space:pre-wrap;word-break:break-word;animation:pop .18s ease}
   @keyframes pop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
@@ -475,15 +477,28 @@
   }
 
   @media (max-width:560px){
-    /* 폰에서는 헤더가 화면을 덜 먹도록 압축한다 */
-    .top{padding:12px 14px;gap:10px}
-    .brand h1{font-size:19px}
-    .brand .eyebrow{font-size:9.5px;letter-spacing:.18em;margin-bottom:3px}
-    .brand .greet{font-size:12px}
-    .dday{padding:8px 12px;min-width:0}
-    .dday .num{font-size:21px}
-    .dday input[type=date]{font-size:10.5px;padding:2px 5px}
+    /* 폰에서는 대화창이 화면의 대부분을 차지해야 한다.
+       헤더가 200px를 먹고 있어서 대화가 30%밖에 안 보였다. */
+    .top{padding:9px 12px;gap:8px;flex-wrap:nowrap}
+    .brand h1{font-size:16px;letter-spacing:-.02em}
+    .brand .eyebrow{display:none}
+    .brand .greet{display:none}
+    .head-right{width:auto;gap:8px}
+    .dday{padding:5px 11px;min-width:0;display:flex;align-items:center;gap:7px}
+    .dday .lbl{display:none}
+    .dday .num{font-size:17px}
     .dday .cap{display:none}
+    .dday input[type=date]{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+    .theme-btn{width:32px;height:32px}
+    .theme-btn svg{width:15px;height:15px}
+    /* 아래 버튼들이 두 줄로 흩어져 공간을 먹었다 — 한 줄로 밀어서 본다 */
+    .ask-foot{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:2px}
+    .ask-foot::-webkit-scrollbar{display:none}
+    .ask-foot > *{flex-shrink:0}
+    .ask-foot .sel-wrap{width:106px}
+    .ask-foot .btn{font-size:11.5px;padding:6px 11px}
+    .deck-hd h2{font-size:11px}
+    .ask{padding:12px 14px 13px;gap:9px}
     .quote{padding:11px 14px;gap:10px}
     .quote .txt{font-size:13.5px}
     .quote .next{display:none}
@@ -1210,10 +1225,13 @@
           + (on ? "★ 복습 목록에 있음" : "☆ 복습에 표시") + '</button>';
       }).join("")
       + (asking ? '<div class="bub ai"><span class="ask-busy"><i></i><i></i><i></i></span></div>' : "");
-    requestAnimationFrame(() => {
+    // 말풍선 애니메이션·줄바꿈이 늦게 잡히면 높이가 변한다. 한 번 더 내려준다.
+    const toEnd = () => {
       out.scrollTop = out.scrollHeight;
       if(typeof syncToBottom === "function") syncToBottom();
-    });
+    };
+    requestAnimationFrame(toEnd);
+    setTimeout(toEnd, 180);
   }
 
   // 입력칸이 내용만큼 늘어나게 (대화창처럼)

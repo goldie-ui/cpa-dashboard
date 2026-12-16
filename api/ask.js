@@ -9,6 +9,10 @@ const KEY_RE = /^[A-Za-z0-9_-]{24,80}$/;
 const MODEL = process.env.OPENAI_MODEL || "gpt-6.1-sol";
 const EFFORT = process.env.OPENAI_EFFORT || "high";   // low | medium | high | xhigh | max
 const MAX_OUT = 8000;           // 추론 토큰도 여기서 함께 소모된다
+// 답이 길면 10초를 넘긴다. 기본값(15초)이면 그대로 끊겨서
+// "인터넷 연결을 확인해주세요"가 뜬다. 넉넉히 둔다.
+export const maxDuration = 120;
+
 const MAX_Q = 4000;             // 질문 한 번의 길이 상한
 const MAX_TURNS = 10;           // 되돌려 보내는 대화 왕복 수
 const MAX_NOTES = 40;           // 테스트 출제에 쓰는 오답 개수 상한
