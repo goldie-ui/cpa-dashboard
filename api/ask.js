@@ -42,10 +42,12 @@ function systemFor(md, subject) {
   if (!common) return null;
   const exam = section(md, "## 시험 제도");
   const amend = section(md, "## 개정");
+  const mnemo = section(md, "## 암기법");
   const layer = subject ? section(md, "### " + subject) : "";
   let out = common;
   if (exam) out += "\n\n[시험 제도]\n" + exam;
   if (amend) out += "\n\n[개정]\n" + amend;
+  if (mnemo) out += "\n\n[암기법]\n" + mnemo;
   if (layer) out += "\n\n[" + subject + " 추가 지침]\n" + layer;
   return out;
 }
