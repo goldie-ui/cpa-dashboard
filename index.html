@@ -221,8 +221,37 @@
      중간이 보인다. 자동 이동은 즉시, '최신 대화' 버튼만 부드럽게 간다. */
   .ask-out{display:flex;flex-direction:column;gap:10px;min-height:46vh;max-height:60vh;overflow-y:auto;
     padding:14px 4px 4px}
-  .ask-out .bub{max-width:88%;padding:10px 13px;border-radius:15px;font-size:13.5px;line-height:1.7;
-    white-space:pre-wrap;word-break:break-word;animation:pop .18s ease}
+  .ask-out .bub{max-width:88%;padding:11px 14px;border-radius:15px;font-size:14px;line-height:1.75;
+    word-break:break-word;animation:pop .18s ease}
+  .ask-out .bub.me{white-space:pre-wrap}        /* 내가 친 글은 줄바꿈 그대로 */
+  .ask-out .bub.ai{max-width:94%}
+
+  /* 답변 서식 — 마크다운 기호가 아니라 생김새로 구분되게 */
+  .bub p{margin:0 0 9px}
+  .bub p:last-child{margin-bottom:0}
+  .bub .mdh{font-weight:700;font-size:13px;letter-spacing:-.01em;color:var(--ink);
+    margin:15px 0 7px;padding-bottom:5px;border-bottom:1px solid var(--hair)}
+  .bub > .mdh:first-child{margin-top:0}
+  .bub .mdl{margin:0 0 9px;padding-left:2px;list-style:none;display:flex;flex-direction:column;gap:5px}
+  .bub .mdl:last-child{margin-bottom:0}
+  .bub .mdl li{position:relative;padding-left:15px}
+  .bub ul.mdl li::before{content:"";position:absolute;left:3px;top:.62em;
+    width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.65}
+  .bub ol.mdl{counter-reset:mdn}
+  .bub ol.mdl li{padding-left:21px}
+  .bub ol.mdl li::before{counter-increment:mdn;content:counter(mdn) ".";position:absolute;left:0;top:0;
+    font-family:var(--mono);font-size:11px;color:var(--accent);font-weight:700;line-height:1.95}
+  .bub b{font-weight:700}
+  .bub code{font-family:var(--mono);font-size:.88em;background:var(--lv0);
+    padding:1px 5px;border-radius:5px}
+  .bub .mdr{border:none;border-top:1px solid var(--hair);margin:13px 0}
+  .bub .mdt{overflow-x:auto;margin:0 0 10px;border:1px solid var(--hair);border-radius:9px}
+  .bub .mdt:last-child{margin-bottom:0}
+  .bub .mdt table{border-collapse:collapse;width:100%;font-size:12.5px}
+  .bub .mdt th,.bub .mdt td{padding:7px 10px;text-align:left;vertical-align:top;
+    border-bottom:1px solid var(--hair);white-space:normal}
+  .bub .mdt thead th{background:var(--lv0);font-weight:700;font-size:11.5px;white-space:nowrap}
+  .bub .mdt tbody tr:last-child td{border-bottom:none}
   @keyframes pop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
   .ask-out .me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:5px}
   @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ask-out .me{color:#04211a}}
@@ -481,7 +510,9 @@
     /* 폰에서는 대화창이 화면의 대부분을 차지해야 한다.
        헤더가 200px를 먹고 있어서 대화가 30%밖에 안 보였다. */
     .top{padding:9px 12px;gap:8px;flex-wrap:nowrap}
-    .brand h1{font-size:16px;letter-spacing:-.02em}
+    .brand{min-width:0;flex:1}
+    .brand h1{font-size:16px;letter-spacing:-.025em;white-space:nowrap;
+      overflow:hidden;text-overflow:ellipsis}
     .brand .eyebrow{display:none}
     .brand .greet{display:none}
     .head-right{width:auto;gap:8px}
@@ -504,9 +535,6 @@
     .quote .txt{font-size:13.5px}
     .quote .next{display:none}
     /* 버튼이 흩어지지 않게 2열로 */
-    .ask-foot{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-    .ask-foot .sel-wrap{width:auto}
-    .ask-foot .btn{width:100%}
     .ask-in textarea{font-size:16px}
     .head-right{width:100%;justify-content:space-between}
     .dday{flex:1}
@@ -1204,6 +1232,64 @@
     return true;
   }
 
+  // 답변은 마크다운으로 온다. 그대로 두면 ###, **, | 가 글자로 찍혀 읽기 어렵다.
+  // esc() 로 먼저 막고 그 위에 서식만 입히므로 HTML 주입 위험은 없다.
+  function mdToHtml(src){
+    const lines = String(src == null ? "" : src).replace(/\r/g, "").split("\n");
+    const inline = t => esc(t)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+    const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+    const out = [];
+    let i = 0;
+
+    while(i < lines.length){
+      const ln = lines[i];
+      if(!ln.trim()){ i++; continue; }
+
+      if(/^\s*([-*_])\1{2,}\s*$/.test(ln)){ out.push('<hr class="mdr">'); i++; continue; }
+
+      // 표 — 구분선이 있어야 표로 본다
+      if(/^\s*\|/.test(ln) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|?\s*$/.test(lines[i + 1])){
+        const head = cells(ln);
+        i += 2;
+        const rows = [];
+        while(i < lines.length && /^\s*\|/.test(lines[i])){ rows.push(cells(lines[i])); i++; }
+        out.push('<div class="mdt"><table><thead><tr>'
+          + head.map(c => '<th>' + inline(c) + '</th>').join("")
+          + '</tr></thead><tbody>'
+          + rows.map(r => '<tr>' + r.map(c => '<td>' + inline(c) + '</td>').join("") + '</tr>').join("")
+          + '</tbody></table></div>');
+        continue;
+      }
+
+      const h = /^(#{1,6})\s+(.*)$/.exec(ln);
+      if(h){ out.push('<div class="mdh">' + inline(h[2]) + '</div>'); i++; continue; }
+
+      if(/^\s*[-*•]\s+/.test(ln) || /^\s*\d+[.)]\s+/.test(ln)){
+        const ordered = /^\s*\d+[.)]\s+/.test(ln);
+        const items = [];
+        while(i < lines.length && (/^\s*[-*•]\s+/.test(lines[i]) || /^\s*\d+[.)]\s+/.test(lines[i]))){
+          items.push(lines[i].replace(/^\s*(?:[-*•]|\d+[.)])\s+/, ""));
+          i++;
+        }
+        const tag = ordered ? "ol" : "ul";
+        out.push('<' + tag + ' class="mdl">' + items.map(t => '<li>' + inline(t) + '</li>').join("") + '</' + tag + '>');
+        continue;
+      }
+
+      const para = [];
+      while(i < lines.length && lines[i].trim()
+            && !/^\s*\|/.test(lines[i]) && !/^#{1,6}\s/.test(lines[i])
+            && !/^\s*[-*•]\s+/.test(lines[i]) && !/^\s*\d+[.)]\s+/.test(lines[i])
+            && !/^\s*([-*_])\1{2,}\s*$/.test(lines[i])){
+        para.push(lines[i]); i++;
+      }
+      out.push('<p>' + inline(para.join("\n")).replace(/\n/g, "<br>") + '</p>');
+    }
+    return out.join("");
+  }
+
   function paintChat(){
     const out = $("#askOut");
     if(!chat.length && !asking){
@@ -1216,8 +1302,9 @@
     const byAnswer = new Map(notes.filter(v => v.a).map(v => [String(v.a).slice(0, 80), v]));
     out.innerHTML =
       chat.map((m, i) => {
+        const body = (m.role === "user" || m.err) ? esc(m.content) : mdToHtml(m.content);
         const bub = '<div class="bub ' + (m.role === "user" ? "me" : "ai" + (m.err ? " err" : "")) + '">'
-          + esc(m.content) + '</div>';
+          + body + '</div>';
         // 답변 밑에 한 번 누르면 바로 정리에 담긴다 — 분류 고르는 수고를 없앤다
         if(m.role !== "assistant" || m.err) return bub;
         const n = byAnswer.get(String(m.content).slice(0, 80));
